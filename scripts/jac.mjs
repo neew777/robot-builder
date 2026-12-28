@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+await page.goto('http://localhost:4191/index.html', { waitUntil: 'load' });
+await page.waitForTimeout(2400);
+await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(300);
+await page.locator('.toggle input').first().check();
+await page.waitForTimeout(400);
+const j = await page.evaluate(() => window.__rbDebug.world.jacobian());
+console.log(JSON.stringify(j));
+await browser.close();

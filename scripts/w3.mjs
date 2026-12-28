@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errs=[]; page.on('pageerror', e=>errs.push(e.message));
+await page.goto('http://localhost:4206/index.html?v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
+await page.waitForTimeout(3000);
+await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(700);
+await page.locator('button', { hasText: 'go to the crate' }).first().click({ timeout: 8000 });
+await page.waitForTimeout(500);
+await page.locator("button[aria-label=\"Close panel\"]").click({ timeout: 5000 });
+await page.waitForTimeout(2000);
+await page.screenshot({ path: '/downloads/w3-a.png' });
+await page.waitForTimeout(16000);
+await page.screenshot({ path: '/downloads/w3-b.png' });
+console.log('errors', JSON.stringify(errs.slice(0,2)));
+await browser.close();

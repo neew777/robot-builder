@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const base = process.env.URL || 'http://localhost:4196/index.html';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+await page.goto(base + '?v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
+await page.waitForTimeout(3000);
+await page.locator('.bottom-nav button', { hasText: 'Brain' }).click({ timeout: 10000 });
+await page.waitForTimeout(500);
+await page.locator('.brain-compose input').first().fill('explain in detail how each of your six legs works and what every joint does, step by step, in a long answer');
+await page.locator('.brain-compose button').first().click();
+await page.waitForTimeout(16000);
+await page.screenshot({ path: '/downloads/v9-long.png' });
+const box = await page.locator('.brain-thread').boundingBox();
+const lastBox = await page.locator('.brain-turn').last().boundingBox();
+console.log(JSON.stringify({ thread: box, last: lastBox }));
+await browser.close();

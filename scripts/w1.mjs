@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errs=[]; page.on('pageerror', e=>errs.push(e.message));
+await page.goto('http://localhost:4204/index.html?v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
+await page.waitForTimeout(3000);
+await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(800);
+await page.locator('button', { hasText: 'go to the table' }).first().click({ timeout: 8000 });
+await page.waitForTimeout(4000);
+await page.screenshot({ path: '/downloads/w1-start.png' });
+console.log('note:', (await page.locator('.field-note').filter({ hasText: 'Target' }).first().textContent().catch(()=>'')).slice(0,180));
+await page.waitForTimeout(18000);
+await page.screenshot({ path: '/downloads/w1-after.png' });
+console.log('status:', (await page.locator('.field-note').filter({ hasText: 'Body' }).first().textContent().catch(()=>'')).slice(0,120));
+console.log('errors', JSON.stringify(errs.slice(0,3)));
+await browser.close();

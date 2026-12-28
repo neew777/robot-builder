@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', e => errs.push(e.message));
+await page.goto('https://neew777.github.io/robot-builder/?v=' + Date.now(), { waitUntil: 'load', timeout: 40000 });
+await page.waitForTimeout(4000);
+await page.locator('.bottom-nav button', { hasText: 'Tree' }).click();
+await page.waitForTimeout(700);
+await page.locator('.tree-joint-link', { hasText: 'hip' }).first().click({ timeout: 8000 });
+await page.waitForTimeout(400);
+await page.locator('.bottom-nav button', { hasText: 'Edit' }).click();
+await page.waitForTimeout(700);
+const body = await page.locator('.panel-body, .inspector').first().innerText().catch(()=> 'no panel');
+console.log('PANEL:', body.replace(/\n+/g,' | ').slice(0,400));
+console.log('errors', JSON.stringify(errs.slice(0,3)));
+await browser.close();

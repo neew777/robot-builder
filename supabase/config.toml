@@ -1,0 +1,6 @@
+# Minimal config for the CLI. The project ref is not stored here; it is passed
+# with --remote on every command so nothing about the account is committed.
+project_id = "robot-builder"
+
+[functions.brain]
+verify_jwt = true

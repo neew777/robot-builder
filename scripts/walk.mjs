@@ -1,0 +1,32 @@
+import { chromium } from 'playwright-core';
+const tag = process.argv[2] || 'a';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', e => errs.push(e.message));
+await page.goto('http://localhost:4191/index.html', { waitUntil: 'load' });
+await page.waitForTimeout(2400);
+await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(300);
+await page.locator('.toggle input').first().check();
+await page.waitForTimeout(2200);
+const st = async () => page.evaluate(() => {
+  const d = window.__rbDebug; const root = d.world.bodies.get(d.rootId); const b = root.body;
+  const q = b.quaternion, vi = root.visualInverse;
+  const lx = q.w*vi.x + q.x*vi.w + q.y*vi.z - q.z*vi.y;
+  const ly = q.w*vi.y - q.x*vi.z + q.y*vi.w + q.z*vi.x;
+  const tilt = Math.acos(Math.max(-1, Math.min(1, 1 - 2*(lx*lx + ly*ly)))) * 180 / Math.PI;
+  const feet = [...d.world.bodies.values()].filter(x => x.link.name.startsWith('foot_')).map(f => +f.body.position.z.toFixed(3));
+  return { p: [+b.position.x.toFixed(3), +b.position.y.toFixed(3), +b.position.z.toFixed(3)], tilt: +tilt.toFixed(1), footMax: Math.max(...feet) };
+});
+const start = await st();
+await page.locator('.toggle input').nth(1).check();
+await page.waitForTimeout(300);
+await page.locator('button[aria-label="Close panel"]').click();
+const series = [];
+for (let i = 0; i < 14; i++) { await page.waitForTimeout(700); series.push(await st()); if (i === 2) await page.screenshot({ path: `/downloads/walk-${tag}-1.png` }); if (i === 7) await page.screenshot({ path: `/downloads/walk-${tag}-2.png` }); }
+await page.screenshot({ path: `/downloads/walk-${tag}-3.png` });
+const end = series[series.length - 1];
+const dist = Math.hypot(end.p[0] - start.p[0], end.p[1] - start.p[1]);
+console.log(JSON.stringify({ tag, start, end, dist: +dist.toFixed(3), zMin: Math.min(...series.map(s => s.p[2])), zMax: Math.max(...series.map(s => s.p[2])), tiltMax: Math.max(...series.map(s => s.tilt)), footLift: Math.max(...series.map(s => s.footMax)), errs: errs.slice(0,2) }));
+await browser.close();

@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+await page.goto('http://localhost:4200/index.html?v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
+await page.waitForTimeout(3000);
+await page.locator('.bottom-nav button', { hasText: 'Tree' }).click();
+await page.waitForTimeout(600);
+console.log('rows', await page.locator('.tree-row').count());
+await page.locator('.tree-joint-link').first().click({ timeout: 8000 });
+await page.waitForTimeout(500);
+await page.locator('.bottom-nav button', { hasText: 'Edit' }).click();
+await page.waitForTimeout(600);
+const check = await page.locator('.load-check').first().textContent().catch(()=>null);
+console.log('check:', (check||'').replace(/\s+/g,' ').slice(0,240));
+await page.screenshot({ path: '/downloads/v11-load.png' });
+await browser.close();

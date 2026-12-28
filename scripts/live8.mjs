@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errs = []; page.on('pageerror', e => errs.push(e.message));
+await page.goto('https://neew777.github.io/robot-builder/?v=' + Date.now(), { waitUntil: 'load', timeout: 40000 });
+await page.waitForTimeout(3500);
+await page.locator('.bottom-nav button', { hasText: 'Brain' }).click({ timeout: 10000 });
+await page.waitForTimeout(500);
+await page.locator('.brain-compose input').first().fill('lift the front left knee 15 degrees and tell me what you did');
+await page.locator('.brain-compose button').first().click();
+await page.waitForTimeout(9000);
+await page.screenshot({ path: '/downloads/live8-groq.png' });
+const t = await page.locator('.brain-thread > *').allTextContents().catch(()=>[]);
+console.log(JSON.stringify(t.slice(-2).map(x=>x.slice(0,260))));
+console.log('errors', JSON.stringify(errs.slice(0,2)));
+await browser.close();
