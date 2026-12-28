@@ -7,7 +7,7 @@
 // furniture it was asked to walk round.
 
 /** Everything in the demo model is built at this fraction of its design size. */
-export const ROBOT_SCALE = 1.0;
+export const ROBOT_SCALE = 0.6;
 
 /** Foot radius from the body centre at design size, metres. */
 const DESIGN_LEG_RADIUS = 0.485;
