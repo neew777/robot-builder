@@ -34,7 +34,25 @@ that is what shipped. With anything in the way it does not, and turning is why. 
 still the user's call: at 971 mm it does not fit between the furniture in his own room, and no
 amount of steering fixes that.
 
-**Do not deploy** until both gates pass at full size and main says so. The fix that comes next is
+**Do not deploy** until both gates pass at full size and main says so.
+
+## Tomorrow, in this order (main's instruction, Dec 28 night)
+1. **Prove the artifact before trusting any number from it.** The 0.6 build came out at
+   1,758,378 bytes, sha `e843812c…0f5fc2` — *identical* to the 1.0 build made 90 s earlier, which is
+   impossible if the constant reached the bundle. Clear the caches (`rm -rf dist-single
+   node_modules/.vite node_modules/.cache`), rebuild, and grep the bundle for the scale constant.
+   No test result counts until the artifact is proven to contain what it should.
+2. **Fix the rest-pose check** (`scripts/w72.mjs`, it errored on `d.project.links`). Stance width and
+   body height are the two numbers that show the scale took effect, and main wants them from the
+   running app, not from the source.
+3. **The footfall placement.** The swing foot should land where the body will be, not where the
+   pattern says it is now. That is the day's real job. Turning and the crate wait for it.
+
+Status of the 0.6 decision: the user handed the choice to main, who chose **0.6, keep the
+proportions, no hip tuck, no bigger room**. The arrival test at 0.6 failed tonight (bumped the
+table, 21 cm closest, ended 36 cm away, never arrived) — but see item 1: the build under test may
+have been stale, so that failure is not yet a verdict on the scale.
+ The fix that comes next is
 the footfall placement: the swing foot should land where the body will be, not where the pattern
 says it is now. That is a day's work, not a tweak, and it waits on the width decision.
 
