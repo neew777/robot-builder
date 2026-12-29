@@ -70,6 +70,51 @@ deployed. Live is still b291e14.
 
 
 
+
+
+## Test hooks (NOT user features - do not add these to the panel)
+- `?rbrot=1` on the URL turns stance rotation ON. Default (no flag) is OFF, which is what is deployed.
+- `world.setTarget({x, y})` from `window.__rbDebug.world` places a target directly, bypassing the
+  instruction parser. The robot starts at the room centre facing +X, so `{x:1.1,y:0}` is dead ahead
+  and `{x:0,y:1.1}` is a 90 deg turn. Used by `scripts/w81.mjs` (drift) and `scripts/w82.mjs` (turn).
+
+## Dec 29 midday - drift fixed, turning still does not work
+**Drift, rotation ON, dead ahead, 6.4 sim s:** front left foot angle around the body 73.3 -> 72.6 deg,
+drift **-0.7 deg**. Control with rotation OFF: 72.6 -> 73.1, drift **+0.5 deg**. Both under a degree, so
+the 17 deg uncommanded rotation is fixed by the split (the rotational offset no longer reads the body's
+heading). Reach stayed 0.301-0.305 m against a 0.291 m rest radius.
+
+**90 deg turn: FAILS.** `setTarget({0, 1.1})`, sampled for 37.5 sim s: body yaw 0 -> **2.8 deg** (about
+0.07 deg/s), while the body translated sideways toward the target (y 0.08 -> 0.43 m). So the robot crabs
+along the target bearing instead of yawing. Hypothesis, not yet tested: the pattern rotation is applied
+as a knee/hip offset that adds to the stride, so it pushes the body diagonally rather than rotating it
+against six planted feet.
+
+**Table walk gate on this build (rotation ON): 15.0 and 14.0 cm**, 0 bumps, 0 recoveries, arrived both
+times. Rotation no longer breaks the walk.
+
+## Dec 29 late morning - the split that fixed rotation (NOT deployed yet)
+**The bug:** holding each planted foot at an absolute world angle (`plantedAt` minus the body's
+heading) made the leg reach 0.339 m against a 0.291 m rest radius, and the robot walked backwards.
+Measured one leg (front_l) over 7 sim s: body-frame fore-aft offset 0.086 -> 0.173 m and never
+returned. A stretching leg, not a stepping one.
+
+**The split (in `gaitTargets`):** the rotational offset is now `patternHeading - plantedAt[leg]` - it
+depends only on the PATTERN heading and never on the body's own heading, so an uncommanded body yaw
+cannot feed back into the feet. The fore-aft advance stays the stride term in the body frame. One can
+move without the other.
+
+**Results with rotation ON after the split (same build, `?rbrot=1`):**
+- Reach, front_l, 7.5 sim s: min 0.288, max 0.324 (the peak is mid-swing, foot 42 mm up), **ends at
+  0.289 m** - back at its 0.291 rest radius, no permanent stretch. Before the split it ended at 0.339.
+- Table walk gate, two runs: **15.0 cm and 14.0 cm**, 0 bumps, 0 recoveries, arrived both times.
+  Rotation-off baseline on the same build: 15.1 and 15.8 cm (deployed build: 15.2). So the run-to-run
+  spread is about 1 cm and the 14.0 is inside it, but it is outside the 15-16 cm band main named.
+- Drift with zero turn command: NOT YET MEASURED cleanly. The table walk needs a 32 deg turn, so the
+  trace mixes commanded rotation with drift. Needs a target dead ahead.
+
+**Still to do:** the drift test with a straight-ahead target, then the 90 deg turn, then deploy.
+
 ## DEPLOYED Dec 29, ~11:10 - 0.6, turning off
 Live: commit e098b67, index.html **1,760,483 bytes**, sha256 `1e77b1db5c41...` (Pages polled until the
 byte count matched). What is in it:

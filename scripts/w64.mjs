@@ -6,6 +6,9 @@ const page = await ctx.newPage();
 await page.goto('http://localhost:4207/index.html?rbdebug=1&v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
 await page.waitForTimeout(3000);
 await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(700);
+await page.evaluate(() => { const l = [...document.querySelectorAll('label, button')].find((e) => /Rigid-body physics/i.test(e.textContent || '')); if (l) l.click(); });
+await page.waitForTimeout(2500);
 await page.waitForTimeout(400);
 // crate from (-0.95,-0.7) to (0.60,0.40): between the robot and the table
 const clickN = async (label, n) => { for (let i = 0; i < n; i++) await page.locator(`button[aria-label="${label}"]`).click(); };

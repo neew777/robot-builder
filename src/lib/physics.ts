@@ -665,7 +665,11 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const wasSwinging: Record<string, boolean> = {};
   /** Open-loop test: a fixed bias with no heading controller. */
   let forcedTurnBias: number | null = null;
-  const ROTATION_OFF = true;
+  // Stance rotation is off in the shipped build. ?rbrot=1 turns it on for
+  // experiments, so a single build can be measured both ways.
+  const ROTATION_OFF = !(
+    typeof window !== 'undefined' && /[?&]rbrot=1/.test(window.location.search)
+  );
   const gaitTargets = (timeMs: number, gait: GaitSettings, root: CANNON.Body | null) => {
     targets.clear();
     if (!gait.enabled || !legs.length) return;
@@ -732,10 +736,22 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       wasSwinging[leg.key] = swing;
       // Hold where the foot was planted (in the world), and while it swings
       // carry it to the slot the pattern asks for now.
-      const holdAt = (plantedAt[leg.key] ?? 0) - bodyHeading;
+      // Two independent things:
+      //  - the ROTATIONAL offset: how far the pattern has turned since this foot
+      //    planted. It depends only on the pattern heading, never on the body's
+      //    own heading, so an uncommanded body yaw cannot feed back into the feet
+      //    and rotate the pattern by itself (that drift measured 17 deg over a 7 s
+      //    walk with no turn commanded).
+      //  - the fore-aft ADVANCE: the stride term below, which lives in the body
+      //    frame. One moves without the other.
+      // Holding the foot in the world absolutely (planted heading minus body
+      // heading) stretched the leg to 0.339 m against a 0.291 m rest radius and
+      // the robot walked backwards, so that is not the mechanism.
+      const plantedHeading = plantedAt[leg.key] ?? 0;
+      const rotAt = patternHeading - plantedHeading;
       // ROTATION_OFF: the stance-rotation actuator is disabled so the gait is the
       // plain wave stride that is deployed. Turning goes back to its own job.
-      const at = ROTATION_OFF ? 0 : swing ? holdAt + (headingDelta - holdAt) * t : holdAt;
+      const at = ROTATION_OFF ? 0 : swing ? rotAt * t : rotAt;
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.

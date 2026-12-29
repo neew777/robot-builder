@@ -1,0 +1,21 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable',
+  args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const page = await ctx.newPage();
+await page.goto('https://neew777.github.io/robot-builder/?v=' + Date.now(), { waitUntil: 'load', timeout: 45000 });
+await page.waitForTimeout(4000);
+await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(800);
+await page.evaluate(() => { const l = [...document.querySelectorAll('label, button')].find((e) => /Rigid-body physics/i.test(e.textContent || '')); if (l) l.click(); });
+await page.waitForTimeout(3000);
+await page.locator('#world-instruction').fill('go to the table');
+await page.locator('#world-instruction').press('Enter');
+await page.waitForTimeout(14000);
+const hud = await page.evaluate(() => ([...document.querySelectorAll('p.field-note')].map((e) => e.textContent || '').join(' | ')).slice(0, 400));
+console.log('HUD', hud);
+await page.locator('button', { hasText: 'Watch full screen' }).click({ timeout: 5000 }).catch(() => {});
+await page.waitForTimeout(6000);
+await page.screenshot({ path: '/downloads/live-0.6-walk.png' });
+console.log('shot saved');
+await browser.close();
