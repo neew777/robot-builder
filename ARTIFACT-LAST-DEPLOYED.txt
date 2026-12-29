@@ -1,5 +1,5 @@
 # The artifact that is live on https://neew777.github.io/robot-builder/
 # Update this only after a deploy, and only with the bytes the site serves.
-deployed_commit=b291e14
-bytes=1757666
-sha256=6777457ea7932ce99e0c47b697acc3ea6af1ab76fa01f545a160d3114a52b58f
+deployed_commit=e098b67
+bytes=1760483
+sha256=1e77b1db5c41004d

@@ -665,6 +665,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const wasSwinging: Record<string, boolean> = {};
   /** Open-loop test: a fixed bias with no heading controller. */
   let forcedTurnBias: number | null = null;
+  const ROTATION_OFF = true;
   const gaitTargets = (timeMs: number, gait: GaitSettings, root: CANNON.Body | null) => {
     targets.clear();
     if (!gait.enabled || !legs.length) return;
@@ -732,7 +733,9 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // Hold where the foot was planted (in the world), and while it swings
       // carry it to the slot the pattern asks for now.
       const holdAt = (plantedAt[leg.key] ?? 0) - bodyHeading;
-      const at = swing ? holdAt + (headingDelta - holdAt) * t : holdAt;
+      // ROTATION_OFF: the stance-rotation actuator is disabled so the gait is the
+      // plain wave stride that is deployed. Turning goes back to its own job.
+      const at = ROTATION_OFF ? 0 : swing ? holdAt + (headingDelta - holdAt) * t : holdAt;
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.

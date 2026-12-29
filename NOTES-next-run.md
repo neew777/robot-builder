@@ -69,12 +69,45 @@ Candidate artifact built at 0.6: `/workspace/candidate-0.6-8f725f4.html`, sha256
 deployed. Live is still b291e14.
 
 
+
+## DEPLOYED Dec 29, ~11:10 - 0.6, turning off
+Live: commit e098b67, index.html **1,760,483 bytes**, sha256 `1e77b1db5c41...` (Pages polled until the
+byte count matched). What is in it:
+- **ROBOT_SCALE = 0.6**: mass 2.83 kg (exactly 0.6^3 of 13.12), widest stance 612 mm (0.60x of 1012),
+  fore-aft span 584 mm, body height 130 mm (0.60x of 218), stand max tilt 2.8 deg over 11.9 sim s.
+- **kd scales as k^4.5** (`kd: 1.1 * Math.pow(ROBOT_SCALE, 4.5)`). Without it a 0.6 robot settles at
+  7.5 deg of tilt with the body at 83 mm instead of 131. Damping has to scale with the scale or a small
+  robot squats; same breath as the stiffness rule (omega / sqrt(k)).
+- **Stance rotation OFF** (`ROTATION_OFF = true` in `gaitTargets`): the walk is the deployed wave gait.
+  Turning is a separate job now. With rotation ON the 0.6 robot walked AWAY from the table; with it off
+  it walks to the table.
+- **STANDOFF = LEG_RADIUS + 0.22** (was 0.12). At 0.6 the old standoff put the approach point close
+  enough that the robot bumped the table instead of arriving.
+
+**Gate results at 0.6 (measured, scripts/w71.mjs, w64.mjs, w78.mjs):**
+1. "Go to the table", no crate: **PASSES**. "Arrived at the target.", closest 15.2 cm, no bumps, no
+   recoveries, body 141 mm up, tilt 2 deg, path 583 mm.
+2. Crate in the path: no result within a 105 s run. Still open.
+3. 90 deg turn: **cannot pass** - the rotation actuator is off, so the robot has no way to turn. Expected.
+
+**Measurement trap to remember:** the clearance test must use a LONG leg ("go to the corner"). Pointing
+it at a nearby target made it arrive, halt, and the halt disables the gait - which reads as 0 mm of foot
+lift and looks exactly like a lost lift. That mistake cost an hour and produced a retracted claim.
+
 ## Dec 29, after the clearance measurement — next steps, in order
 **Measured (scripts/w78.mjs, peak foot height minus resting height over ~6 sim s of walking):**
 0.6 -> front_l 25 mm, mid_l 39, rear_l 82, front_r 23, mid_r 41, rear_r 32 (feet rest at 10 mm).
 1.0 -> 0-1 mm on every foot (feet rest at 17 mm). **At full size the feet never leave the floor.**
-So the clearance-too-small-at-0.6 hypothesis is FALSIFIED: 0.6 lifts plenty and still walks backwards,
-and 1.0 does not lift at all. The live site's 5.8 cm/s is a shuffle, not a gait.
+So the clearance-too-small-at-0.6 hypothesis is FALSIFIED: 0.6 lifts plenty and still walks backwards.
+
+**CORRECTION, same morning: "the live site is a shuffle" was WRONG and is retracted.** Measured with the
+same script against the actual deployed artifact (served from /tmp/rbC, sha 6777457e…): peak foot
+heights 33-60 mm (feet rest at 17 mm), i.e. 16-43 mm of real lift. The deployed build steps properly.
+The 0-1 mm figure was measured on the CURRENT TREE at scale 1.0, which is not the deployed build: it
+carries the world-heading steering and the footfall placement. So either the tree lost the lift, or the
+tree's robot had halted (halted disables the gait, so no lift at all) — those two must be separated
+before any claim is made. Next measurement: walk a long leg ("go to the corner") at 1.0 on the current
+tree, log gait enabled/halted alongside the clearance numbers.
 
 **Main's rule (keep): clearance is a physical distance, not a joint angle.** Hip degrees give 0 mm at
 1.0 and up to 82 mm at 0.6, because whether the lift gets through depends on the servo beating the

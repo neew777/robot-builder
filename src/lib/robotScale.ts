@@ -22,4 +22,4 @@ const FOOT_HALF = 0.03 * ROBOT_SCALE;
 export const PLANNER_RADIUS = LEG_RADIUS + FOOT_HALF + 0.02;
 
 /** Where "at the table" means: far enough out that the feet stay clear of it. */
-export const STANDOFF = LEG_RADIUS + 0.12;
+export const STANDOFF = LEG_RADIUS + 0.22;
