@@ -68,6 +68,34 @@ the scale.
 Candidate artifact built at 0.6: `/workspace/candidate-0.6-8f725f4.html`, sha256 8f725f4a… — NOT
 deployed. Live is still b291e14.
 
+
+## Dec 29, after the clearance measurement — next steps, in order
+**Measured (scripts/w78.mjs, peak foot height minus resting height over ~6 sim s of walking):**
+0.6 -> front_l 25 mm, mid_l 39, rear_l 82, front_r 23, mid_r 41, rear_r 32 (feet rest at 10 mm).
+1.0 -> 0-1 mm on every foot (feet rest at 17 mm). **At full size the feet never leave the floor.**
+So the clearance-too-small-at-0.6 hypothesis is FALSIFIED: 0.6 lifts plenty and still walks backwards,
+and 1.0 does not lift at all. The live site's 5.8 cm/s is a shuffle, not a gait.
+
+**Main's rule (keep): clearance is a physical distance, not a joint angle.** Hip degrees give 0 mm at
+1.0 and up to 82 mm at 0.6, because whether the lift gets through depends on the servo beating the
+body's weight. Implement H in millimetres and solve the hip angle each swing; report H at 0.6 and its
+degree equivalent.
+
+**But the first blocker is torque, not the units.** A 5.5 deg hip command lifts nothing at 1.0. Order:
+1. Add a lift feedforward: during swing, add hip torque for the leg's own weight (subtree mass about
+   the hip axis, same helper the gravity feedforward uses) so the commanded angle actually produces
+   the commanded height. Measure clearance at 1.0 again; it must be tens of mm, not 1.
+2. Then convert the lift to H millimetres (`H / (mmPerDeg * ROBOT_SCALE)` degrees, mmPerDeg ~= 6.7 at
+   design scale, verify against the measured 1.0 numbers before trusting it).
+3. Then re-run at 0.6: (1) go to the table, (2) crate in the path, (3) 90 deg turn. Ship 0.6 + fixed
+   steering in one deploy only when (1) passes.
+4. The 1.0 stall at 17 cm is NOT the arrival radius: the note stays "On my way to the table" and the
+   feet never lift. Do not widen the radius.
+
+**Placement status:** planted feet now hold their world position (absolute `plantedAt` heading) instead
+of the body frame. Body yaw per cycle on the 20 deg open-loop test: 8.8 deg -> 11.5 deg (44% -> 58% of
+the pattern step). Better, not yet "roughly the step".
+
 ## Tomorrow, in this order (main's instruction, Dec 28 night)
 1. **Prove the artifact before trusting any number from it.** The 0.6 build came out at
    1,758,378 bytes, sha `e843812c…0f5fc2` — *identical* to the 1.0 build made 90 s earlier, which is
