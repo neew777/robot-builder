@@ -80,6 +80,26 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 29 - proportional step: the pattern settles, the BODY overshoots it
+Pattern heading step is now `0.5 * error` capped at MAX_STEP (was the full error capped at MAX_STEP).
+Two caps tried, yaw and pattern logged per simulated second (`scripts/w85.mjs`, instruction "go to the
+corner"):
+
+- cap 20 deg: pattern -20, -35.8, -43.8, -46.3, -45.6 (settles nicely); body yaw -20, -26, -30, -18,
+  -31, -47, -52, -50, -86, -50, -124, then wraps to +118. The body swings and spins past the pattern.
+- cap 10 deg: pattern -10, -20, -30, -40, -49, -55 (slower, still converging); body yaw -8, -19, -28,
+  -30, -32, -41, -38, -40, -42, -48, -65, -104, -94. The body ends up ~40 deg PAST the pattern.
+
+**So the gate does not pass:** the body does not hold within 5 deg of the target, it overshoots by
+30-40 deg and keeps drifting. The pattern heading tracks the command correctly; the body does not track
+the pattern. Nothing was deployed; rotation stays OFF by default, which is what is live.
+
+Next idea, not yet tried: the pull continues while the pattern is already at the target, because every
+planted foot keeps aiming at the pattern angle. Once the pattern is within a degree or two of the
+target, damp the rotational offset by the remaining error so the body can settle instead of being
+dragged past.
+
 ## Dec 29 - TURNING WORKS when a heading is actually commanded
 Re-ran with the panel instruction (the path that really sets `targetHeading`), logging pattern heading,
 body yaw and peak servo load together (`scripts/w84.mjs`):

@@ -652,7 +652,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   /** Per-leg heading at the moment that leg last planted, radians. */
   const plantedHeading: Record<string, number> = {};
   /** Biggest heading step allowed in one cycle, radians. */
-  let MAX_STEP = (20 * Math.PI) / 180;
+  let MAX_STEP = (10 * Math.PI) / 180;
   /**
    * The pattern heading (absolute, world) each foot was last planted at. It has
    * to be absolute: a planted foot must hold its WORLD position, so its joint
@@ -700,7 +700,10 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
           let d = targetHeading - patternHeading;
           while (d > Math.PI) d -= 2 * Math.PI;
           while (d < -Math.PI) d += 2 * Math.PI;
-          patternHeading += Math.max(-MAX_STEP, Math.min(MAX_STEP, d));
+          // Proportional step: half the remaining error, capped. A fixed step
+          // always sails past the target and hunts around it; a proportional one
+          // settles.
+          patternHeading += Math.max(-MAX_STEP, Math.min(MAX_STEP, 0.5 * d));
         }
       }
       headingDelta = patternHeading - bodyHeading;
