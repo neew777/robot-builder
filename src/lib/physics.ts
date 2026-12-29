@@ -466,7 +466,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
           rest,
           actuated: true,
           kp,
-          kd: 1.1,
+          kd: 1.1 * Math.pow(ROBOT_SCALE, 4.5),
           maxTorque: Math.max(joint.limits.effort, 0.1),
           integral: 0,
           subtree: [],

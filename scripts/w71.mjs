@@ -6,7 +6,9 @@ const page = await ctx.newPage();
 await page.goto('http://localhost:4207/index.html?rbdebug=1&v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
 await page.waitForTimeout(3000);
 await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
-await page.waitForTimeout(400);
+await page.waitForTimeout(600);
+await page.evaluate(() => { const l = [...document.querySelectorAll('label, button')].find((e) => /Rigid-body physics/i.test(e.textContent || '')); if (l) l.click(); });
+await page.waitForTimeout(2500);
 
 const ask = async (text) => {
   const input = page.locator('#world-instruction');
@@ -57,7 +59,7 @@ const trace = async (seconds, everySec) => page.evaluate(async ([secs, every]) =
 }, [seconds, everySec]);
 
 await ask('go to the table');
-const r = await trace(50, 5);
+const r = await trace(45, 5);
 console.log('simSeconds', r.simSeconds, 'maxTilt', r.maxTilt, 'bumps', r.bumps, 'recovers', r.recovers, 'minDistCm', r.minDistCm, 'target', JSON.stringify(r.target));
 for (const p of r.trace) console.log(` t=${p.t}s pos=(${p.x},${p.y}) dist=${p.dist}cm tilt=${p.tilt}`);
 const finalNote = await page.evaluate(() => ([...document.querySelectorAll('p.field-note')].map((e) => e.textContent || '').join(' | ')));

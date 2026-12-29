@@ -36,6 +36,38 @@ amount of steering fixes that.
 
 **Do not deploy** until both gates pass at full size and main says so.
 
+
+## Dec 29 morning — the build was lying, and the scale is real
+**Root cause of the identical-bytes puzzle: `index.html` at the repo root was the BUILT app, not the
+Vite entry.** When the tree was "restored to the live state" on Dec 28 night, the built single file was
+copied over the entry HTML, so every build since then re-inlined the old bundle ("5 modules
+transformed"). The entry was rebuilt from `dist/index.html` (the older non-single build keeps the
+original head). A real build transforms **658 modules**. `grep -c "Hexapod H6Z"` in the bundle is the
+cheap proof that src reaches the output: a deliberate string edit must show up, or the build is fake.
+
+**Scale at 0.6, measured from the running app** (`scripts/w73.mjs`, `w77.mjs`, physics toggle = the
+label "Rigid-body physics", then read `window.__rbDebug`):
+| | 1.0 | 0.6 |
+|---|---|---|
+| total mass | 13.12 kg | 2.83 kg (exactly 0.6^3) |
+| widest foot-to-foot | 1012 mm | 612 mm |
+| fore-aft span | 972 mm | 584 mm |
+| body height | 218 mm | 130 mm |
+| stand max tilt | 1.4 deg | 2.8 deg |
+| body bob | 1 mm | 1 mm |
+| stand drift, ~12 sim s | 37 mm in 4.4 s | 117 mm in 11.9 s |
+
+**The fix that made 0.6 stand:** `kd` was a constant 1.1, so at 0.6 the joints were heavily
+over-damped (damping ratio goes as kd/(iAxis*omega)). With `kd = 1.1 * ROBOT_SCALE^4.5` the 0.6 robot
+went from 7.5 deg of settled tilt and a 83 mm body (should be 131) to 1.3 deg and 130 mm. **Keep this.**
+
+**Walking at 0.6 still fails:** "go to the table" at 0.6 walked away from the target (31.5 cm closest,
+then 54, then 81 cm), peak tilt 37.6 deg, never arrived. That is the world-heading steering fault, not
+the scale.
+
+Candidate artifact built at 0.6: `/workspace/candidate-0.6-8f725f4.html`, sha256 8f725f4a… — NOT
+deployed. Live is still b291e14.
+
 ## Tomorrow, in this order (main's instruction, Dec 28 night)
 1. **Prove the artifact before trusting any number from it.** The 0.6 build came out at
    1,758,378 bytes, sha `e843812c…0f5fc2` — *identical* to the 1.0 build made 90 s earlier, which is
