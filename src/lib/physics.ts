@@ -653,8 +653,14 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const plantedHeading: Record<string, number> = {};
   /** Biggest heading step allowed in one cycle, radians. */
   let MAX_STEP = (20 * Math.PI) / 180;
-  /** The heading delta each foot was last planted at. */
-  const placedDelta: Record<string, number> = {};
+  /**
+   * The pattern heading (absolute, world) each foot was last planted at. It has
+   * to be absolute: a planted foot must hold its WORLD position, so its joint
+   * angles have to change as the body turns underneath it. Storing the delta
+   * from the body instead froze the foot in the body frame, which let the body
+   * take up the offset and then stopped the turn at a fraction of the pattern.
+   */
+  const plantedAt: Record<string, number> = {};
   /** Was each leg swinging on the previous control step? */
   const wasSwinging: Record<string, boolean> = {};
   /** Open-loop test: a fixed bias with no heading controller. */
@@ -669,10 +675,11 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     // it last planted. The body yaws because the planted feet are laid down
     // round an arc, not because anything pushes it.
     let headingDelta = 0;
+    let bodyHeading = 0;
     if (root) {
       const fwd = new CANNON.Vec3(0, 0, 1);
       root.quaternion.vmult(fwd, fwd);
-      const bodyHeading = Math.atan2(fwd.y, fwd.x);
+      bodyHeading = Math.atan2(fwd.y, fwd.x);
       // The pattern heading is a WORLD heading that steps toward the target and
       // is never corrected by the body's rotation: it is the reference the feet
       // aim at. Each leg's slot in it is fixed, so when the pattern rotates every
@@ -720,10 +727,12 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // Where this foot is planted, in heading terms: hold it during stance,
       // carry it from where it was to the current pattern while it swings.
       const was = wasSwinging[leg.key] ?? false;
-      if (!swing && was) placedDelta[leg.key] = headingDelta;
+      if (!swing && was) plantedAt[leg.key] = patternHeading;
       wasSwinging[leg.key] = swing;
-      const placed = placedDelta[leg.key] ?? 0;
-      const at = swing ? placed + (headingDelta - placed) * t : placed;
+      // Hold where the foot was planted (in the world), and while it swings
+      // carry it to the slot the pattern asks for now.
+      const holdAt = (plantedAt[leg.key] ?? 0) - bodyHeading;
+      const at = swing ? holdAt + (headingDelta - holdAt) * t : holdAt;
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.
@@ -1065,7 +1074,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       replans = 0;
       patternHeading = 0;
       targetHeading = null;
-      for (const k of Object.keys(placedDelta)) delete placedDelta[k];
+      for (const k of Object.keys(plantedAt)) delete plantedAt[k];
       stuckCount = 0;
       bestDist = Infinity;
       halted = false;

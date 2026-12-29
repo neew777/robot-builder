@@ -16,7 +16,25 @@ const record = Object.fromEntries(
   }),
 );
 
+// Strings that only exist in src/. If they are not in the output, the build did
+// not compile the source: it re-inlined an older bundle. That is what happened
+// on Dec 28, when the root index.html had been overwritten with the built app
+// and every build reported "5 modules transformed" while shipping the old app.
+const SENTINELS = ['Rigid-body physics', 'Hexapod H6', 'Say where to go'];
+
 execSync('VITE_BRAIN_PROXY=1 SINGLE_FILE=1 npx vite build', { stdio: 'inherit' });
+
+const built = readFileSync(ARTIFACT, 'utf8');
+const missing = SENTINELS.filter((s) => !built.includes(s));
+if (missing.length) {
+  console.log('');
+  console.log('FAKE BUILD: the output does not contain ' + JSON.stringify(missing) + '.');
+  console.log('  Those strings are in src/, so this build did not compile the source.');
+  console.log('  Check that the repo-root index.html is the Vite entry page and not');
+  console.log('  a copy of the built app.');
+  process.exit(1);
+}
+console.log('sentinel check: the output contains source-only strings, so it was built from src/.');
 
 const bytes = readFileSync(ARTIFACT);
 const sha = createHash('sha256').update(bytes).digest('hex');
