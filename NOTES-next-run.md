@@ -78,6 +78,47 @@ deployed. Live is still b291e14.
   instruction parser. The robot starts at the room centre facing +X, so `{x:1.1,y:0}` is dead ahead
   and `{x:0,y:1.1}` is a 90 deg turn. Used by `scripts/w81.mjs` (drift) and `scripts/w82.mjs` (turn).
 
+
+
+## Dec 29 - TURNING WORKS when a heading is actually commanded
+Re-ran with the panel instruction (the path that really sets `targetHeading`), logging pattern heading,
+body yaw and peak servo load together (`scripts/w84.mjs`):
+
+| commanded | pattern heading | body yaw | peak servo load |
+|---|---|---|---|
+| nothing (settled 9 sim s) | 0 | 0 | **1.00** |
+| walk to the table | 0 | ~0 | **1.00** |
+| "go to the corner" | -20, -40, -58, -64 | 0 -> -21.5 in ~1 s, then -46, -50, -42, -43 | **1.00** |
+
+So: **20 deg of yaw in 10 s passes easily** - the body yaw tracks the pattern step almost 1:1 (pattern
+-20 gave yaw -21.5 within one simulated second). The earlier "2.8 deg in 37.5 s" was a test with no turn
+command in it. Turning is a tuning job now, not a design question: the yaw overshoots and oscillates
+after each step (-50.6 then -41.9), which is the next thing to settle.
+
+**Peak servo load reads 1.00 in every condition, including standing still after a 9 s settle.** Either
+the servos really do spend their whole budget standing, or the readout is catching the clamp on the
+gravity feedforward every frame. Worth one check: log the *fraction of frames* at the limit, not the
+peak - a peak of 1.00 every frame means something different from one frame in a hundred.
+
+## Dec 29 - TURNING: the test never ran the code. Everything measured about turning is void.
+Instrumented the debug handle (`w.patternHeading()`, `w.torquePeak()`, `w.resetTorquePeak()`) and
+logged the pattern heading next to the body yaw during the 90 deg turn test (`scripts/w83.mjs`):
+**pattern heading = 0.0 for the whole run**, yaw 0-0.7 deg, so the gait was never given a heading to
+step toward. The identical-to-the-decimal yaw numbers across two different builds were the tell: the
+changed code never executed. `targetHeading` is only assigned inside a conditional block in the steering
+section (around line 946); with `setTarget()` alone that block does not run, so the pattern never steps.
+**Therefore: the 2.8 deg in 37.5 s result says nothing about whether this machine can turn.** Start
+tomorrow by making the turn test actually command a heading (use the panel instruction path, which does
+set it - "go to the table" reports "turning to 32 degrees" - or fix the setTarget path).
+
+**Second finding, independent of turning:** `w.torquePeak()` reads **1.00 constantly** - the servos are
+at their torque limit even while standing and walking, not just when turning. The machine has no torque
+headroom, which matters for any turn design: if a yaw pull needs more than the limit, it will not happen
+however the targets are placed.
+
+**Walk gate after the pattern-heading change (rotation off = shipped path): 15.2 cm, 0 bumps,
+0 recoveries, arrived.** The walk did not regress.
+
 ## Dec 29 midday - drift fixed, turning still does not work
 **Drift, rotation ON, dead ahead, 6.4 sim s:** front left foot angle around the body 73.3 -> 72.6 deg,
 drift **-0.7 deg**. Control with rotation OFF: 72.6 -> 73.1, drift **+0.5 deg**. Both under a degree, so

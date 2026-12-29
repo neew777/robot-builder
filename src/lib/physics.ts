@@ -751,7 +751,12 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       const rotAt = patternHeading - plantedHeading;
       // ROTATION_OFF: the stance-rotation actuator is disabled so the gait is the
       // plain wave stride that is deployed. Turning goes back to its own job.
-      const at = ROTATION_OFF ? 0 : swing ? rotAt * t : rotAt;
+      // The foot target is bodyCentre + the slot rotated by the PATTERN heading.
+      // Planted legs take the pattern heading in full, so their target sits at an
+      // angle the body is not at and the servos pull the body round; the swing leg
+      // carries from where it planted into the same rotated pattern. The pattern
+      // heading never reads the body's heading, so a body yaw cannot cancel it.
+      const at = ROTATION_OFF ? 0 : swing ? plantedHeading + rotAt * t : patternHeading;
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.
@@ -788,6 +793,8 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const FIXED = 1 / 480;
   let accumulator = 0;
   let clock = 0;
+  /** Peak servo load seen since the last reset, as a fraction of the limit. */
+  let peakLoad = 0;
 
   const trace: Array<Record<string, number>> = [];
   const axisWorld = new CANNON.Vec3();
@@ -1037,6 +1044,11 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // holds, so this stays.
       let torque = jl.kp * err - jl.kd * relVel - gravityTorque;
       torque = Math.max(-jl.maxTorque, Math.min(jl.maxTorque, torque));
+      // Saturation readout: how hard the servo is working as a fraction of its
+      // limit. Needed to tell "the mechanism is wrong" from "the machine is not
+      // strong enough", which are different next steps.
+      const load = Math.abs(torque) / jl.maxTorque;
+      if (load > peakLoad) peakLoad = load;
       const impulse = axisWorld.scale(torque);
       jl.child.applyTorque(impulse);
       jl.parent.applyTorque(impulse.scale(-1));
@@ -1085,6 +1097,9 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     setMaxStepDeg: (deg) => { MAX_STEP = (deg * Math.PI) / 180; },
     replanCount: () => replans,
     clock: () => clock,
+    torquePeak: () => peakLoad,
+    resetTorquePeak: () => { peakLoad = 0; },
+    patternHeading: () => patternHeading,
     setTarget: (t: { x: number; y: number } | null) => {
       steerTarget = t;
       route = [];
