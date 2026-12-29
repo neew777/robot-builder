@@ -119,6 +119,11 @@ export interface PhysicsWorld {
   reset: (project: RobotProject, angles: Record<string, number>) => void;
   step: (dtSeconds: number, timeMs: number, gait: GaitSettings) => void;
   setTarget: (target: { x: number; y: number } | null) => void;
+  /** Peak servo torque since the last reset, as a fraction of the joint limit. */
+  torquePeak: () => number;
+  resetTorquePeak: () => void;
+  /** The world heading the foot pattern is placed at, radians. */
+  patternHeading: () => number;
   rootPose: () => { x: number; y: number; yaw: number };
   /** Most recent collision with a room object, cleared on read. */
   bump: () => { name: string; at: number } | null;
@@ -653,6 +658,8 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const plantedHeading: Record<string, number> = {};
   /** Biggest heading step allowed in one cycle, radians. */
   let MAX_STEP = (10 * Math.PI) / 180;
+  /** How close counts as arrived, in radians: inside this the pull is released. */
+  const DEADBAND = (3 * Math.PI) / 180;
   /**
    * The pattern heading (absolute, world) each foot was last planted at. It has
    * to be absolute: a planted foot must hold its WORLD position, so its joint
@@ -703,12 +710,27 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
           // Proportional step: half the remaining error, capped. A fixed step
           // always sails past the target and hunts around it; a proportional one
           // settles.
-          patternHeading += Math.max(-MAX_STEP, Math.min(MAX_STEP, 0.5 * d));
+          // Deadband: once the pattern is within DEADBAND of the target it stops
+          // advancing, so it stops towing the body and the body gets a chance to
+          // settle instead of being dragged past the target.
+          if (Math.abs(d) > DEADBAND) {
+            patternHeading += Math.max(-MAX_STEP, Math.min(MAX_STEP, 0.5 * d));
+          }
         }
       }
       headingDelta = patternHeading - bodyHeading;
       while (headingDelta > Math.PI) headingDelta -= 2 * Math.PI;
       while (headingDelta < -Math.PI) headingDelta += 2 * Math.PI;
+    }
+    // Release the pull as the body arrives: with the body within DEADBAND of the
+    // heading it was asked for, the planted feet stop aiming at the pattern angle,
+    // so the body is not still being towed at the moment it gets there.
+    let pullScale = 1;
+    if (root && targetHeading !== null) {
+      let bodyErr = targetHeading - bodyHeading;
+      while (bodyErr > Math.PI) bodyErr -= 2 * Math.PI;
+      while (bodyErr < -Math.PI) bodyErr += 2 * Math.PI;
+      pullScale = Math.min(1, Math.max(0, (Math.abs(bodyErr) - DEADBAND) / DEADBAND));
     }
     lastPhase = phase;
     const stride = (gait.strideDeg * Math.PI) / 180;
@@ -759,7 +781,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // angle the body is not at and the servos pull the body round; the swing leg
       // carries from where it planted into the same rotated pattern. The pattern
       // heading never reads the body's heading, so a body yaw cannot cancel it.
-      const at = ROTATION_OFF ? 0 : swing ? plantedHeading + rotAt * t : patternHeading;
+      const at = ROTATION_OFF ? 0 : pullScale * (swing ? plantedHeading + rotAt * t : patternHeading);
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.

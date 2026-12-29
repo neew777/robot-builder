@@ -20,10 +20,14 @@ const rows = await page.evaluate(async (dur) => {
   await new Promise((res) => { const tick = () => {
     if (performance.now() - t0 > dur) return res();
     const c = w.clock ? w.clock() : 0;
-    if (c - last >= 1) { last = c; out.push({ t: +c.toFixed(1), yaw: +(yawOf() - yaw0).toFixed(1),
-      pat: +((w.patternHeading() * 180) / Math.PI).toFixed(1) }); }
+    if (c - last >= 1) { last = c;
+      const u = { x: -1, y: 0, z: 0 }; root.quaternion.vmult(u, u);
+      const tilt = (Math.acos(Math.max(-1, Math.min(1, u.z))) * 180) / Math.PI;
+      out.push({ t: +c.toFixed(1), yaw: +(yawOf() - yaw0).toFixed(1),
+        pat: +((w.patternHeading() * 180) / Math.PI).toFixed(1), tilt: +tilt.toFixed(0),
+        x: +root.position.x.toFixed(2), y: +root.position.y.toFixed(2) }); }
     requestAnimationFrame(tick); }; tick(); });
   return out;
-}, 38000);
-for (const r of rows) console.log(` t=${r.t} yaw=${r.yaw} pattern=${r.pat}`);
+}, 62000);
+for (const r of rows) console.log(` t=${r.t} yaw=${r.yaw} pattern=${r.pat} tilt=${r.tilt} pos=(${r.x},${r.y})`);
 await browser.close();

@@ -81,6 +81,28 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 29 - deadband attempt: settles, then TIPS OVER. Turning gate fails. PARKED.
+Two changes: the pattern stops stepping within 3 deg of the target, and the pull on planted feet decays
+linearly to zero over that same 3 deg band, so the body is not towed as it arrives.
+
+Result (`scripts/w85.mjs`, "go to the corner", yaw/pattern/tilt/position per sim second):
+- The pattern now stops cleanly: -38.6, -43.8, -46.7, -49.5, -52.1.
+- The body settles near it: yaw -46.8, -48.0, -47.9, -49.0, -49.3, -52.7, -55.2 over 7 sim s - a spread of
+  8.4 deg, so it does not hold inside 5 deg, but the wild hunting is gone.
+- **Then it falls over.** At t=17.6 the tilt jumps from 0 to 33 deg and the yaw runs away to -172 deg with
+  the tilt at 40 deg: the body tips and spins on the ground. Position stops advancing.
+
+So the gate fails twice over: no 10 s hold inside 5 deg, and the robot falls. Two attempts spent
+(proportional step, then deadband), so this is parked per instruction. Rotation stays OFF by default;
+nothing is deployed.
+
+**Next ideas, in order of how much I believe them:** (1) the fall may be a stride/rotation interaction
+under load - the same build walks fine with rotation off, so it is the rotational offset that tips it;
+(2) the 5 deg hold needs the pull to stop EARLIER than 3 deg (try 8-10 deg), trading settle time for
+less tow; (3) if the body's yaw has momentum the planted feet cannot arrest, a gait with fewer feet down
+during a turn is the structural answer, not more tuning.
+
 ## Dec 29 - proportional step: the pattern settles, the BODY overshoots it
 Pattern heading step is now `0.5 * error` capped at MAX_STEP (was the full error capped at MAX_STEP).
 Two caps tried, yaw and pattern logged per simulated second (`scripts/w85.mjs`, instruction "go to the
