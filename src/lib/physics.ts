@@ -1198,6 +1198,14 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     for (const k of Object.keys(plantedAt)) delete plantedAt[k];
     for (const k of Object.keys(wasSwinging)) delete wasSwinging[k];
     targets.clear();
+    // The solver keeps state from the run before: the contact list and the
+    // constraint equation multipliers. Rebuilt from positions they may be, but
+    // the first solve after a reset still saw the old values, and two runs from
+    // the same clock diverged. Clear both.
+    world.contacts.length = 0;
+    // NOTE: zeroing the constraint equation multipliers here was tried and is
+    // wrong - it makes the hinges let go and the robot collapses on the first
+    // step (tilt 89 deg at t=2). The solver's own state is left alone.
   };
 
   return {

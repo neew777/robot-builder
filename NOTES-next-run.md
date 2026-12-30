@@ -85,6 +85,31 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - turning sweep, PARTIAL (rig is not deterministic; numbers are counts)
+Harness: `scripts/w89.mjs <stepDeg> <trials>`, one trial = resetRun, settle to clock 5, panel instruction
+"go to the corner", sample 16 simulated s, record peak tilt, whether tilt exceeded 60 (fall), final yaw
+and final pattern heading.
+
+**Harness bug found and it matters:** a SECOND trial in the same browser session silently gets no
+instruction (pattern heading stays 0, so the robot never turns). Every such trial would have counted as a
+survival if it were scored on "did it fall". Only trials with pattern != 0 are valid. Fix before the full
+sweep: reload the page per trial (page.goto), or find why the panel ignores the second instruction.
+
+Valid trials so far (one or two per size, NOT five):
+| step deg/cycle | completed without fall | peak tilt | final yaw vs pattern |
+|---|---|---|---|
+| 20 | 0 of 1 | 108 (fell) | +101 vs -87 |
+| 12 | 1 of 1 | 56 | -58.5 vs -62.5 |
+| 8 | 1 of 1 | 38 | -35.8 vs -48 |
+| 5 | 2 of 2 | 41, 38 | -47.1, -70.8 vs -35 |
+| 3 | 2 of 2 | 27, 28 | -57.4, -57.9 vs -21 |
+
+Reading it honestly: nothing has fallen at 12 or below in these few trials, 20 fell once, and the peak
+tilt is still 27-56 deg everywhere - far from the 10 deg gate. At 3 and 5 deg per cycle the body turns
+much MORE than the pattern asks (-57 against -21), so that is drift, not tracking. **The sweep is not
+finished: five trials per size is the requirement and this is two at most.**
+
 ## Dec 30 - the reset exists; the non-determinism is NOT the start state
 Built `world.resetRun()`: every body back to its captured initial transform, velocities and forces
 zeroed, and clock, accumulator, gait phase, pattern heading, target heading, planted headings, swing
