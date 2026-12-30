@@ -86,6 +86,31 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - yaw RATE loop replaces the step schedule
+`gaitTargets` now runs a rate loop instead of a step schedule: it reads the measured body yaw and a
+low-passed yaw rate (0.9/0.1 per control step), computes `desiredRate = clamp(2.0 * headingError,
++-0.35 rad/s)`, and steps the pattern by `clamp(1.0 * (desiredRate - yawRate) * periodSec, +-MAX_STEP)`.
+When the body is already turning fast enough the command falls to nothing, and it is inert when no turn
+is commanded (targetHeading null) and inside the deadband at rest.
+
+**Four valid trials at MAX_STEP 10 deg** (one page reload per trial, `scripts/w90.mjs`, only trials where
+the pattern actually moved):
+| trial | peak tilt | fell | final yaw | pattern | target bearing |
+|---|---|---|---|---|---|
+| 1 | 52 | no | -26.9 | -50 | -39 |
+| 2 | 27 | no | -45.7 | -62 | -39 |
+| 3 | 49 | no | -15.3 | -70 | -39 |
+| 4 | 40 | no | -31.6 | -50 | -39 |
+
+**No falls in four trials** (the old schedule fell once in two at 20 deg and ran away at 3 deg). The
+runaway is gone: the body no longer overshoots the target by 40+ deg. But it now LAGS - the pattern runs
+ahead to -50/-70 while the body reaches -15 to -46 - and peak tilt is still 27-52 deg against a 10 deg
+gate. Three of four trials end short of the -39 deg bearing.
+
+**Walk gate on the shipped path (rotation off) with the rate loop in the tree: 14.0 cm, 0 bumps, 0
+recoveries, arrived.** The loop is inert when not turning, as required.
+
 ## Dec 30 - turning sweep, PARTIAL (rig is not deterministic; numbers are counts)
 Harness: `scripts/w89.mjs <stepDeg> <trials>`, one trial = resetRun, settle to clock 5, panel instruction
 "go to the corner", sample 16 simulated s, record peak tilt, whether tilt exceeded 60 (fall), final yaw

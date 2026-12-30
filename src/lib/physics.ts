@@ -663,6 +663,10 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const plantedHeading: Record<string, number> = {};
   /** Biggest heading step allowed in one cycle, radians. */
   let MAX_STEP = (10 * Math.PI) / 180;
+  /** Yaw rate loop: gains and the cap on how fast the body is asked to turn. */
+  const RATE_GAIN = 2.0; // 1/s: desired yaw rate per radian of heading error
+  const MAX_RATE = 0.35; // rad/s, about 20 deg/s
+  const RATE_DAMP = 1.0; // how hard the rate error drives the pattern
   /** How close counts as arrived, in radians: inside this the pull is released. */
   const DEADBAND = (9 * Math.PI) / 180;
   /**
@@ -675,6 +679,9 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   const plantedAt: Record<string, number> = {};
   /** Was each leg swinging on the previous control step? */
   const wasSwinging: Record<string, boolean> = {};
+  /** Measured body yaw rate, rad/s, low-pass filtered. */
+  let yawRate = 0;
+  let lastBodyHeading: number | null = null;
   /** Open-loop test: a fixed bias with no heading controller. */
   let forcedTurnBias: number | null = null;
   // Stance rotation is off in the shipped build. ?rbrot=1 turns it on for
@@ -697,6 +704,14 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       const fwd = new CANNON.Vec3(0, 0, 1);
       root.quaternion.vmult(fwd, fwd);
       bodyHeading = Math.atan2(fwd.y, fwd.x);
+      if (lastBodyHeading !== null) {
+        let dYaw = bodyHeading - lastBodyHeading;
+        while (dYaw > Math.PI) dYaw -= 2 * Math.PI;
+        while (dYaw < -Math.PI) dYaw += 2 * Math.PI;
+        // Low-pass: one control step is 1/480 s, so the raw rate is noisy.
+        yawRate = yawRate * 0.9 + (dYaw / FIXED) * 0.1;
+      }
+      lastBodyHeading = bodyHeading;
       // The pattern heading is a WORLD heading that steps toward the target and
       // is never corrected by the body's rotation: it is the reference the feet
       // aim at. Each leg's slot in it is fixed, so when the pattern rotates every
@@ -715,12 +730,19 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
           // Proportional step: half the remaining error, capped. A fixed step
           // always sails past the target and hunts around it; a proportional one
           // settles.
-          // Deadband: once the pattern is within DEADBAND of the target it stops
-          // advancing, so it stops towing the body and the body gets a chance to
-          // settle instead of being dragged past the target.
-          if (Math.abs(d) > DEADBAND) {
-            patternHeading += Math.max(-MAX_STEP, Math.min(MAX_STEP, 0.5 * d));
-          }
+          // Yaw RATE loop, not a schedule. The reference is the measured body
+          // yaw, and the thing being commanded is the difference between the
+          // rate we want and the rate we have. When the body is already turning
+          // fast enough the command falls to nothing, which is the damping that
+          // was missing every time a step schedule was tuned: at 3 deg/cycle the
+          // body turned -57 deg against a -21 deg pattern, because nothing was
+          // reading the result.
+          const errBody = targetHeading - bodyHeading;
+          const desiredRate = Math.max(-MAX_RATE, Math.min(MAX_RATE, RATE_GAIN * errBody));
+          const periodSec = gait.periodMs / 1000;
+          let step = RATE_DAMP * (desiredRate - yawRate) * periodSec;
+          if (Math.abs(errBody) < DEADBAND && Math.abs(yawRate) < 0.05) step = 0;
+          patternHeading += Math.max(-MAX_STEP, Math.min(MAX_STEP, step));
         }
       }
       headingDelta = patternHeading - bodyHeading;
