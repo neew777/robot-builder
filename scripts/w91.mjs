@@ -33,6 +33,18 @@ for (let i = 0; i < trials; i++) {
     }
   });
   await page.waitForTimeout(800);
+  // The locomotion assist (which steers on the target bearing) only runs when the
+  // gait's push flag is on, and it is off by default. Without it the robot walks
+  // along its own forward axis and the target is decoration.
+  await page.evaluate(() => {
+    const cb = [...document.querySelectorAll('input[type=checkbox]')].find((c) => {
+      const lab = c.closest('label'); const row = c.parentElement;
+      const t = ((lab && lab.textContent) || (row && row.textContent) || '').toLowerCase();
+      return /drag the body/i.test(t);
+    });
+    if (cb && !cb.checked) cb.click();
+  });
+  await page.waitForTimeout(500);
   const usePanel = dir === 'table' || dir === 'corner';
   const [dx, dy] = usePanel ? [0, 0] : dirs[dir];
   if (usePanel) {

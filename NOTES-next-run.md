@@ -93,6 +93,27 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - "translate without turning" does not exist in this build (CORRECTION)
+The same trace came back for every variation tried: commanded +X, commanded -X, empty room, and with the
+"Debug: drag the body forward" checkbox on - body position every 5 s: (0,0) (1,5) (-2,10) (-1,15) (-2,21)
+(-3,27) cm, yaw change 0, peak tilt 3.
+
+So the robot walks along its own forward axis (+Y in world at the start pose) and **the only way it
+changes direction is by turning**. A directly set target does not steer it, and the "Debug: drag the body
+forward" toggle is a debug drag, off by default, not the walk.
+
+**That corrects the earlier claim that it "translates without turning".** The table and corner walks
+looked like it because the panel path commands a heading and the robot turns a little as it walks - 3 to
+5 deg of measured yaw change - which is enough for a target that is roughly ahead.
+
+Net speed in this configuration (direct target, no heading command): 27 cm in 25 s = **1.1 cm/s**. The
+panel path, which turns toward its target, netted **45 mm/s**. Speed rule for NOTES: net displacement
+over elapsed simulated time, never summed per-frame movement (that read 79 mm/s of pure jitter).
+
+**Consequence: the four-direction sweep cannot pass, and navigation-without-turning cannot ship today.**
+Turning is on the critical path after all, because walking direction comes from the body's heading.
+
 ## Dec 30 - `?rbclear=1` built; and the direct-target path only ever walks +Y
 `?rbclear=1` (room.ts) drops the table and the crate at module init, so a commanded axis is a straight
 leg. It works (the sim differs run to run from the furnished room), and it revealed a harder bug:
