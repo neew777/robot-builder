@@ -1044,6 +1044,16 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
         }
       }
     }
+    // A target always implies a heading. Without this, a target set directly
+    // (world.setTarget / walkTo) drives no heading command at all, and the robot
+    // crabs: measured -3 cm along the commanded axis and 27 cm sideways in 25 s.
+    // The panel path set a heading; this makes every path do the same.
+    if (steerTarget && targetHeading === null) {
+      const rb = bodies.get(project.rootLinkId ?? '')?.body;
+      if (rb) {
+        targetHeading = Math.atan2(steerTarget.y - rb.position.y, steerTarget.x - rb.position.x);
+      }
+    }
     // Locomotion assist: the legs step, and a velocity servo on the body turns
     // those steps into travel at a readable pace. The MJCF keeps the torque walk.
     const rootBody = bodies.get(project.rootLinkId ?? '')?.body;
