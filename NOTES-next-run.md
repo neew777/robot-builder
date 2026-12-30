@@ -82,6 +82,27 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 morning - torque is not the wall; the turn sits on a stability edge
+**Torque fractions (share of servo steps at the joint limit, `w.loadStats()`, `scripts/w86.mjs`):**
+standing 7,145/31,086 = **23.0%**; walking 14,458/47,214 = **30.6%**; commanded turn 16,703/53,514 =
+**31.2%**. The earlier "peak 1.00 everywhere" was a one-frame artefact: the machine has ~70% of its
+torque budget in reserve, and walking vs turning differ by half a percent. So torque is NOT the wall and
+a turn does not need a gait with fewer feet down for strength reasons.
+
+**Pull release widened from 3 deg to 9 deg** (DEADBAND). Full tilt series, once per sim second, with
+pattern heading and yaw (`scripts/w85.mjs`, "go to the corner"):
+tilt 2, 15, 18, 25, 22, 24, 29, 20, 30, 42, 40, 24, 21, 22, 17, 18, 15, 8, 6, 9, 11, 8, 7, 7, 9.
+Pattern -10, -20, -30, -40, -46.8, -51.8, -57.9. Yaw -7, -16, -26, -25, -25, -36, -30, -35, -38, -41,
+-38, -40, -45, -51, -46, -51, -58, -58, -61, -65, -74, -77, -75, -73.
+
+So: the tilt is a SLOW mode - 15-30 deg through the turn, peaking at 42 deg around t=11.8, then decaying
+to single digits by t=20. It is not a step change. **But the fall is not reproducible:** the run before
+this one, same build and same instruction, went over at t=20 (tilt 177 deg, robot on its side). One run
+recovers, one falls. The turn is sitting on a stability edge, not failing deterministically.
+
+**Yaw overshoots the pattern even with the wider deadband:** yaw -73 deg against a pattern of -58.
+
 ## Dec 29 - deadband attempt: settles, then TIPS OVER. Turning gate fails. PARKED.
 Two changes: the pattern stops stepping within 3 deg of the target, and the pull on planted feet decays
 linearly to zero over that same 3 deg band, so the body is not towed as it arrives.

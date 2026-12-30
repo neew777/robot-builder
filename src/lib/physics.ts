@@ -121,6 +121,9 @@ export interface PhysicsWorld {
   setTarget: (target: { x: number; y: number } | null) => void;
   /** Peak servo torque since the last reset, as a fraction of the joint limit. */
   torquePeak: () => number;
+  /** Share of servo steps sitting at the torque limit since the last reset. */
+  loadStats: () => { frames: number; atLimit: number; fraction: number };
+  resetLoadStats: () => void;
   resetTorquePeak: () => void;
   /** The world heading the foot pattern is placed at, radians. */
   patternHeading: () => number;
@@ -659,7 +662,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   /** Biggest heading step allowed in one cycle, radians. */
   let MAX_STEP = (10 * Math.PI) / 180;
   /** How close counts as arrived, in radians: inside this the pull is released. */
-  const DEADBAND = (3 * Math.PI) / 180;
+  const DEADBAND = (9 * Math.PI) / 180;
   /**
    * The pattern heading (absolute, world) each foot was last planted at. It has
    * to be absolute: a planted foot must hold its WORLD position, so its joint
@@ -820,6 +823,8 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   let clock = 0;
   /** Peak servo load seen since the last reset, as a fraction of the limit. */
   let peakLoad = 0;
+  let loadFrames = 0;
+  let loadAtLimit = 0;
 
   const trace: Array<Record<string, number>> = [];
   const axisWorld = new CANNON.Vec3();
@@ -1074,6 +1079,11 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // strong enough", which are different next steps.
       const load = Math.abs(torque) / jl.maxTorque;
       if (load > peakLoad) peakLoad = load;
+      // A peak of 1.00 says nothing on its own: one frame at the limit and a
+      // hundred frames at the limit read the same. Count the share of steps that
+      // are actually clamped, which is what says whether there is headroom.
+      loadFrames += 1;
+      if (load >= 0.995) loadAtLimit += 1;
       const impulse = axisWorld.scale(torque);
       jl.child.applyTorque(impulse);
       jl.parent.applyTorque(impulse.scale(-1));
@@ -1123,6 +1133,9 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     replanCount: () => replans,
     clock: () => clock,
     torquePeak: () => peakLoad,
+    loadStats: () => ({ frames: loadFrames, atLimit: loadAtLimit,
+      fraction: loadFrames ? loadAtLimit / loadFrames : 0 }),
+    resetLoadStats: () => { loadFrames = 0; loadAtLimit = 0; },
     resetTorquePeak: () => { peakLoad = 0; },
     patternHeading: () => patternHeading,
     setTarget: (t: { x: number; y: number } | null) => {
