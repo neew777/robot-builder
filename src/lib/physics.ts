@@ -127,6 +127,8 @@ export interface PhysicsWorld {
   resetTorquePeak: () => void;
   /** The world heading the foot pattern is placed at, radians. */
   patternHeading: () => number;
+  /** Put every body back to its starting transform and clear all run state. */
+  resetRun: () => void;
   rootPose: () => { x: number; y: number; yaw: number };
   /** Most recent collision with a room object, cleared on read. */
   bump: () => { name: string; at: number } | null;
@@ -1149,7 +1151,57 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
 
   build(project, {});
 
+  // The starting state, so a run can be repeated exactly. Without this, two runs
+  // of the same test begin at different simulated clocks and this machine's turn
+  // diverges completely from a 50 ms difference in when the command lands.
+  const initialState = new Map<string, { p: CANNON.Vec3; q: CANNON.Quaternion }>();
+  for (const [id, entry] of bodies) {
+    initialState.set(id, { p: entry.body.position.clone(), q: entry.body.quaternion.clone() });
+  }
+
+  const resetRun = () => {
+    for (const [id, entry] of bodies) {
+      const s0 = initialState.get(id);
+      if (!s0) continue;
+      const b = entry.body;
+      b.position.copy(s0.p);
+      b.quaternion.copy(s0.q);
+      b.velocity.setZero();
+      b.angularVelocity.setZero();
+      b.force.setZero();
+      b.torque.setZero();
+      b.wakeUp();
+    }
+    clock = 0;
+    accumulator = 0;
+    lastPhase = 0;
+    patternHeading = 0;
+    targetHeading = null;
+    forcedTurnBias = null;
+    steerTarget = null;
+    route = [];
+    routeIndex = 0;
+    routeAround = [];
+    lastBump = null;
+    recoverUntil = 0;
+    needsReplan = false;
+    replans = 0;
+    stuckCount = 0;
+    bestDist = Infinity;
+    halted = false;
+    stuckNote = null;
+    turnScale = 1;
+    turnBias = 0;
+    peakLoad = 0;
+    loadFrames = 0;
+    loadAtLimit = 0;
+    for (const k of Object.keys(plantedAt)) delete plantedAt[k];
+    for (const k of Object.keys(wasSwinging)) delete wasSwinging[k];
+    targets.clear();
+  };
+
   return {
+    resetRun,
     world,
     bodies,
     joints,

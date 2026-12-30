@@ -84,6 +84,28 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - the reset exists; the non-determinism is NOT the start state
+Built `world.resetRun()`: every body back to its captured initial transform, velocities and forces
+zeroed, and clock, accumulator, gait phase, pattern heading, target heading, planted headings, swing
+flags, route, recovery counters and load counters all cleared (`scripts/w88.mjs` uses it).
+
+**It does not make runs repeatable.** Two runs, each: resetRun(), settle to the same simulated clock
+(t0 = 9.03 in both), same instruction "go to the corner", sampled at fixed simulated checkpoints:
+- trial 1 yaw: -9.0, -11.6, -16.2, -28.1, -41.1, -41.5, -43.5, -41.5, -44.0, -42.5, -47.6, -50.6, -106.2
+- trial 2 yaw: -9.9, -19.1, -33.1, -34.9, -35.4, -38.8, -37.1, -38.0, -36.0, -36.7, -36.4, -37.1, -38.5
+
+Same start clock, same command, different trajectories. So the physics is NOT deterministic even from a
+restored pose. What the reset does NOT restore: the cannon constraint solver's internal state (hinge
+equation multipliers and the contact cache are rebuilt from positions, but the first solve after a reset
+still sees whatever the previous run left in `world.contacts` and the constraint equations). That is the
+next thing to probe: `world.contacts.length = 0` and recreating the constraints on reset, or stepping the
+world once with the servos disabled after a reset to settle the solver.
+
+The physics loop itself is fixed-step (FIXED = 1/480, accumulator, gait phase from `clock`) and the frame
+delta is clamped to 0.05 s in the Viewport, so frame rate changes how much simulated time passes per
+frame but not the size of a step.
+
 ## Dec 30 - level-body controller added; it stops the fall but not the lean
 The leveller reads the horizontal part of the body's up vector (the lean) once per gait call and, for
 each PLANTED leg only, adds a hip correction proportional to how far that leg sits in the lean direction,
