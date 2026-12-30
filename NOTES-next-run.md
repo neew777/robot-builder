@@ -94,6 +94,22 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - TRIPOD TURNING built (turn only; straight walk untouched)
+When a turn is commanded (`targetHeading` set and the error is outside the deadband) the gait switches to
+alternating tripods: group A = front_l, mid_r, rear_l swings while B supports, then B swings while A
+supports, and the pattern heading advances at each half-cycle instead of each full cycle. The wave gait is
+untouched for straight walking, and with `ROTATION_OFF` (the shipped default) tripod mode never runs.
+
+Two trials at pull 1.8 / leveller clamp 8 / step cap 10 deg:
+- peak tilt 53, no fall, final yaw **-49** against a pattern of -119.9 (target bearing -39)
+- peak tilt 50, no fall, final yaw **-89.5** against a pattern of -94 (target -39)
+
+**What improved:** the body now TRACKS the pattern - -89.5 against -94 is within 5 deg, where the wave
+gait lagged 20-70 deg behind. That is the tripod doing what it was supposed to do.
+**What did not:** peak tilt is still 50-53 deg (gate is 10), and the pattern itself runs past the target
+(-94 and -120 against a -39 bearing), so the final heading overshoots by 10 to 50 deg.
+
 ## Dec 30 - "translate without turning" does not exist in this build (CORRECTION)
 The same trace came back for every variation tried: commanded +X, commanded -X, empty room, and with the
 "Debug: drag the body forward" checkbox on - body position every 5 s: (0,0) (1,5) (-2,10) (-1,15) (-2,21)

@@ -653,6 +653,10 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   // rotates around the body and no corner is loaded twice in a row.
   const WAVE = ['front_l', 'mid_r', 'rear_l', 'front_r', 'mid_l', 'rear_r'];
   let lastPhase = 0;
+  /** Which half of the cycle we are in, for tripod turning. */
+  let lastHalf = 0;
+  /** The two alternating tripods. */
+  const TRIPOD_A = ['front_l', 'mid_r', 'rear_l'];
   /** Stride scale: below one the legs step in place while the body turns. */
   let turnScale = 1;
   /** Left/right stride bias, -1 to 1: the walk itself yaws the body. */
@@ -702,6 +706,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     // round an arc, not because anything pushes it.
     let headingDelta = 0;
     let bodyHeading = 0;
+    let tripod = false;
     if (root) {
       const fwd = new CANNON.Vec3(0, 0, 1);
       root.quaternion.vmult(fwd, fwd);
@@ -722,7 +727,23 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // turn. Holding the pattern relative to the body instead capped the turn at
       // about 12 degrees, because once the body had taken up the offset there was
       // nothing left to push against.
-      if (phase < lastPhase) {
+      // TRIPOD TURNING. The wave gait lifts one leg at a time, so five planted
+      // feet grip the body and the only way to yaw is to lean and drag. A turn
+      // switches to alternating tripods: three legs swing while three support,
+      // and the support triangle can be rotated under the body. Straight walking
+      // keeps the wave gait, untouched.
+      let headingErrAbs = Infinity;
+      if (targetHeading !== null) {
+        let e = targetHeading - bodyHeading;
+        while (e > Math.PI) e -= 2 * Math.PI;
+        while (e < -Math.PI) e += 2 * Math.PI;
+        headingErrAbs = Math.abs(e);
+      }
+      tripod = !ROTATION_OFF && targetHeading !== null && headingErrAbs > DEADBAND;
+      const half = phase < 0.5 ? 0 : 1;
+      const halfChanged = half !== lastHalf;
+      lastHalf = half;
+      if (phase < lastPhase || (tripod && halfChanged)) {
         if (forcedTurnBias !== null) {
           patternHeading += forcedTurnBias * MAX_STEP;
         } else if (targetHeading !== null) {
@@ -797,9 +818,19 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     const DUTY = 1 / 6; // one leg in the air at a time
     for (const leg of legs) {
       const idx = Math.max(0, WAVE.indexOf(leg.key));
-      const legPhase = (phase + idx / WAVE.length) % 1;
-      const swing = legPhase < DUTY;
-      const t = swing ? legPhase / DUTY : (legPhase - DUTY) / (1 - DUTY);
+      let swing: boolean;
+      let t: number;
+      if (tripod) {
+        // Alternating tripods: group A swings in the first half of the cycle,
+        // group B in the second. Half the legs are down at any moment.
+        const p = TRIPOD_A.includes(leg.key) ? phase : (phase + 0.5) % 1;
+        swing = p < 0.5;
+        t = swing ? p / 0.5 : (p - 0.5) / 0.5;
+      } else {
+        const legPhase = (phase + idx / WAVE.length) % 1;
+        swing = legPhase < DUTY;
+        t = swing ? legPhase / DUTY : (legPhase - DUTY) / (1 - DUTY);
+      }
       const carry = swing ? -1 + 2 * t : 1 - 2 * t;
       const air = swing ? Math.sin(Math.PI * t) : 0;
       const liftSign = leg.hipZ >= 0 ? 1 : -1;
