@@ -95,6 +95,17 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - tripod overshoot: the arithmetic was not the cause
+Hypothesis checked: in tripod mode the pattern advances at each half cycle, so the rate per second doubles
+and a loop tuned for the wave gait would sail past. Halved the per-step amount accordingly.
+Result (pull 1.8, clamp 8, cap 10 deg, target bearing -39): pattern -55.5 then -100 (against -94 and -120
+before, so the halving did slow it), but the BODY went to -115.2 (fell, peak tilt 180) and -118.1 (no
+fall, peak 48). **The body overshoots the pattern by 18 to 60 deg.** So the overshoot is in the body, not
+in the step rate. Reverted to the full period; the note in the code records why.
+
+Tilt across all tripod trials: 50, 53, 48 with no fall, 180 in the one fall. Nowhere near the 15 gate.
+
 ## Dec 30 - TRIPOD TURNING built (turn only; straight walk untouched)
 When a turn is commanded (`targetHeading` set and the error is outside the deadband) the gait switches to
 alternating tripods: group A = front_l, mid_r, rear_l swings while B supports, then B swings while A

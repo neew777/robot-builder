@@ -762,6 +762,11 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
           // reading the result.
           const errBody = targetHeading - bodyHeading;
           const desiredRate = Math.max(-MAX_RATE, Math.min(MAX_RATE, RATE_GAIN * errBody));
+          // Halving the step for tripod mode was tried (the pattern advances at
+          // each half cycle, so the rate per second doubles): it slowed the
+          // pattern as intended (-55 and -100 against -94 and -120) but the body
+          // then overshot the pattern by 18 to 60 deg and one of two trials fell.
+          // Reverted: the overshoot is in the body, not in the step rate.
           const periodSec = gait.periodMs / 1000;
           let step = RATE_DAMP * (desiredRate - yawRate) * periodSec;
           if (Math.abs(errBody) < DEADBAND && Math.abs(yawRate) < 0.05) step = 0;
