@@ -8,7 +8,8 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-
 for (let i = 0; i < trials; i++) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4207/index.html?rbdebug=1&rbrot=1&v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
+  const extra = process.argv[4] || '';
+  await page.goto('http://localhost:4207/index.html?rbdebug=1&rbrot=1' + extra + '&v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
   await page.waitForTimeout(2000);
   await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
   await page.waitForTimeout(500);
@@ -41,7 +42,7 @@ for (let i = 0; i < trials; i++) {
       requestAnimationFrame(tick); }; tick(); });
     return { peak: +peak.toFixed(0), fell, yaw: +yaw.toFixed(1), pat: +pat.toFixed(1), moved };
   }, pre);
-  console.log(`SIZE ${size} trial ${i + 1}: peakTilt=${r.peak} fell=${r.fell} finalYaw=${r.yaw} pattern=${r.pat} valid=${r.moved}`);
+  console.log(`CFG ${extra} SIZE ${size} trial ${i + 1}: peakTilt=${r.peak} fell=${r.fell} finalYaw=${r.yaw} pattern=${r.pat} valid=${r.moved}`);
   await ctx.close();
 }
 await browser.close();

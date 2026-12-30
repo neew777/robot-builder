@@ -778,7 +778,12 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       leanY = up.y;
     }
     const LEVEL_GAIN = 2.2; // radians of hip correction per unit of lean
-    const LEVEL_CLAMP = (3 * Math.PI) / 180;
+    // Test knobs on the URL so one build can be measured several ways:
+    //   ?rblevel=8   leveller clamp in degrees (default 3)
+    //   ?rbpull=1.6  pull gain: pattern rotation -> planted-leg offset (default 1)
+    const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const LEVEL_CLAMP = ((Number(q?.get('rblevel')) || 3) * Math.PI) / 180;
+    const PULL_GAIN = Number(q?.get('rbpull')) || 1;
     void root;
 
     // The hip roll is the only joint with real vertical authority on this body
@@ -826,7 +831,9 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // angle the body is not at and the servos pull the body round; the swing leg
       // carries from where it planted into the same rotated pattern. The pattern
       // heading never reads the body's heading, so a body yaw cannot cancel it.
-      const at = ROTATION_OFF ? 0 : pullScale * (swing ? plantedHeading + rotAt * t : patternHeading);
+      const at = ROTATION_OFF
+        ? 0
+        : PULL_GAIN * pullScale * (swing ? plantedHeading + rotAt * t : patternHeading);
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.

@@ -87,6 +87,26 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - pull gain and leveller clamp swept (test knobs: `?rbpull=` `?rblevel=`)
+One build carries both knobs so a config is a URL, not a rebuild. All trials: MAX_STEP 10 deg, one page
+reload each, only trials where the pattern moved count. Corner bearing is -39 deg.
+
+| pull gain | leveller clamp | trials | falls | peak tilt | final yaw vs -39 bearing |
+|---|---|---|---|---|---|
+| 1.0 | 3 deg | 4 | 0 | 52, 27, 49, 40 | -26.9, -45.7, -15.3, -31.6 (lags) |
+| 1.8 | 3 deg | 2 | 1 | 43, 179 | -35.5, -165.2 |
+| 1.8 | 8 deg | 4 | 0 | 39, 35, 43, 44 | -50.7, -54.9, -119.3, -116.3 |
+| 1.8 | 10 deg | 2 | 2 | 87, 64 | +92.9, -2.8 |
+
+**Read:** the pull gain closes the undershoot (yaw reaches and passes the bearing) but at clamp 3 it falls
+sometimes; the leveller clamp at 8 deg is the best combination so far, **4 of 4 without a fall**; at 10 deg
+it falls every time, so 10 is worse and is not the setting. Peak tilt never gets under 35 deg anywhere -
+the 10 deg gate is not close - and the final yaw is not repeatable: -50, -55, -119, -116 for the same
+command and the same config.
+
+**Defaults are unchanged** (pull 1, clamp 3, MAX_STEP 10). Nothing shipped; live is still e098b67.
+
 ## Dec 30 - yaw RATE loop replaces the step schedule
 `gaitTargets` now runs a rate loop instead of a step schedule: it reads the measured body yaw and a
 low-passed yaw rate (0.9/0.1 per control step), computes `desiredRate = clamp(2.0 * headingError,
