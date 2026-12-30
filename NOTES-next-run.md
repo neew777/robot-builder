@@ -96,6 +96,27 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - staggered lift inside the tripod: better, still not passing
+The tripod's lift is now staggered: front_l leaves first, then mid_r, then rear_l, each with its own third
+of the swing window, landing in the same order. No three hips lift together, which was the 2-left-1-right
+roll imbalance from the first night.
+
+Three trials (pull 1.8, clamp 8, cap 10 deg, target bearing -39):
+| trial | peak tilt | fell | final yaw | pattern |
+|---|---|---|---|---|
+| 1 | 50 | no | -113.6 | -36.2 |
+| 2 | 40 | no | -30.0 | -65.7 |
+| 3 | 37 | no | -29.0 | -42.3 |
+
+**Improved:** tilt 37-50 against 48-53 before the stagger, no falls in three, and two of three land within
+10 deg of the bearing (-30 and -29 against -39). The pattern itself now often stops near the bearing
+(-36.2, -42.3) where it used to run to -94/-120, so the rate loop is working once the lift is staggered.
+**Still failing:** the 15 deg tilt gate (37-50), the 5 deg yaw gate (9-10 deg in the good trials), and one
+trial in three still runs away to -113 while its pattern sat at -36. That last one is the body rotating on
+past a pattern that has already stopped - the same overshoot as before, in the body rather than the
+command.
+
 ## Dec 30 - tripod overshoot: the arithmetic was not the cause
 Hypothesis checked: in tripod mode the pattern advances at each half cycle, so the rate per second doubles
 and a loop tuned for the wave gait would sail past. Halved the per-step amount accordingly.

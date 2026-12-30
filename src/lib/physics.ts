@@ -657,6 +657,7 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
   let lastHalf = 0;
   /** The two alternating tripods. */
   const TRIPOD_A = ['front_l', 'mid_r', 'rear_l'];
+  const TRIPOD_B = ['front_r', 'mid_l', 'rear_r'];
   /** Stride scale: below one the legs step in place while the body turns. */
   let turnScale = 1;
   /** Left/right stride bias, -1 to 1: the walk itself yaws the body. */
@@ -826,11 +827,19 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       let swing: boolean;
       let t: number;
       if (tripod) {
-        // Alternating tripods: group A swings in the first half of the cycle,
-        // group B in the second. Half the legs are down at any moment.
-        const p = TRIPOD_A.includes(leg.key) ? phase : (phase + 0.5) % 1;
-        swing = p < 0.5;
-        t = swing ? p / 0.5 : (p - 0.5) / 0.5;
+        // Alternating tripods, but the lift is STAGGERED inside each tripod's
+        // swing: front_l leaves first, then mid_r, then rear_l, each with its own
+        // third of the swing window, and they land in the same order. Lifting all
+        // three at once applies a net roll torque to the body (two left legs and
+        // one right), which is the imbalance that rolled it 103 deg on the first
+        // night; the wave gait only hid it by lifting one leg at a time.
+        const inA = TRIPOD_A.includes(leg.key);
+        const grp = inA ? TRIPOD_A : TRIPOD_B;
+        const k = Math.max(0, grp.indexOf(leg.key));
+        const sub = 0.5 / 3;
+        const p = (((phase - (inA ? 0 : 0.5) - k * sub) % 1) + 1) % 1;
+        swing = p < sub;
+        t = swing ? p / sub : (p - sub) / (1 - sub);
       } else {
         const legPhase = (phase + idx / WAVE.length) % 1;
         swing = legPhase < DUTY;
