@@ -44,11 +44,12 @@ for (let i = 0; i < trials; i++) {
     const along = panel ? Math.hypot(ex, ey) : ex * dx + ey * dy;
     const across = panel ? 0 : Math.abs(-ex * dy + ey * dx);
     const note = ([...document.querySelectorAll('p.field-note')].map((e) => e.textContent || '').join(' ')).slice(0, 120);
-    return { note, alongCm: +(along * 100).toFixed(0), acrossCm: +(across * 100).toFixed(0),
+    const bearing = (Math.atan2(ey, ex) * 180) / Math.PI;
+    return { bearing: +bearing.toFixed(0), yaw0: +yaw0.toFixed(0), note, alongCm: +(along * 100).toFixed(0), acrossCm: +(across * 100).toFixed(0),
       driftPct: +(across / Math.max(1e-6, Math.abs(along)) * 100).toFixed(0),
       peak: +peak.toFixed(0), fell, yawChange: +(yawOf() - yaw0).toFixed(0), simS: +(w.clock() - t0).toFixed(1) };
   }, [dx, dy]);
-  console.log(`NOTE ${r.note}`); console.log(`DIR ${dir} trial ${i + 1}: along=${r.alongCm}cm across=${r.acrossCm}cm drift=${r.driftPct}% peakTilt=${r.peak} fell=${r.fell} yawChange=${r.yawChange} simS=${r.simS}`);
+  console.log(`NOTE ${r.note}`); console.log(`BEARING ${r.bearing} yaw0=${r.yaw0} commanded=${Math.atan2(dy, dx) * 180 / Math.PI | 0}`); console.log(`DIR ${dir} trial ${i + 1}: along=${r.alongCm}cm across=${r.acrossCm}cm drift=${r.driftPct}% peakTilt=${r.peak} fell=${r.fell} yawChange=${r.yawChange} simS=${r.simS}`);
   await ctx.close();
 }
 await browser.close();

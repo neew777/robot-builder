@@ -89,6 +89,26 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - diagnostic: the two paths look identical and behave differently
+Added `world.debugState()` (route length, routeIndex, gait push flag, gait enabled, steerTarget,
+targetHeading, halted, stuck) and `scripts/w92.mjs` compares the panel path with a direct setTarget.
+
+- before any command: route 0, push false, gaitEnabled false, no target
+- after the panel instruction "go to the table": route 4, routeIndex 1, push **false**, gaitEnabled true,
+  steerTarget (0.26, 0.17), targetHeading 25.1
+- after resetRun + setTarget(0.6, 0.5): route 6, routeIndex 1, push **false**, gaitEnabled true,
+  steerTarget (0.6, 0.5), targetHeading 63.8
+
+So the state the controller sees is the same shape on both paths, push is off in both, and yet the direct
+path still does not walk toward the commanded axis: told to go to bearing 0 deg (1 m along +X) it moved
+27 cm at **bearing 97 deg** in 25 simulated seconds and did not translate along the axis at all.
+
+That is the next thing to chase: either the walk assist is driven by something the React panel path does
+every frame (a re-render that re-plans), or the world (x, y) axes the target uses are not the axes the
+gait translates along. The second is cheap to test: command a target 1 m along +Y and see whether the
+robot moves along +X, which would mean the two axes are swapped.
+
 ## Dec 30 - does it translate without turning? YES, on the shipped path
 `scripts/w91.mjs` measures the body displacement along the commanded bearing, the drift off it, the
 heading change, peak tilt and falls over 25 simulated seconds.

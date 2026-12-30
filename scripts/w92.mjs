@@ -1,0 +1,20 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable',
+  args: ['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+await page.goto('http://localhost:4207/index.html?rbdebug=1&rotoff=1&v=' + Date.now(), { waitUntil: 'load', timeout: 30000 });
+await page.waitForTimeout(2000);
+await page.locator('.bottom-nav button', { hasText: 'Pose' }).click();
+await page.waitForTimeout(500);
+await page.evaluate(() => { const l = [...document.querySelectorAll('label, button')].find((e) => /Rigid-body physics/i.test(e.textContent || '')); if (l) l.click(); });
+await page.waitForFunction(() => window.__rbDebug && window.__rbDebug.world, null, { timeout: 30000 });
+await page.waitForTimeout(1500);
+console.log('BEFORE', JSON.stringify(await page.evaluate(() => window.__rbDebug.world.debugState())));
+await page.locator('#world-instruction').fill('go to the table');
+await page.locator('#world-instruction').press('Enter');
+await page.waitForTimeout(2500);
+console.log('PANEL ', JSON.stringify(await page.evaluate(() => window.__rbDebug.world.debugState())));
+await page.evaluate(() => { const w = window.__rbDebug.world; w.resetRun(); w.setTarget({ x: 0.6, y: 0.5 }); });
+await page.waitForTimeout(2500);
+console.log('DIRECT', JSON.stringify(await page.evaluate(() => window.__rbDebug.world.debugState())));
+await browser.close();

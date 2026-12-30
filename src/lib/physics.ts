@@ -129,6 +129,8 @@ export interface PhysicsWorld {
   patternHeading: () => number;
   /** Put every body back to its starting transform and clear all run state. */
   resetRun: () => void;
+  /** What the controller currently thinks: route, push flag, target, heading. */
+  debugState: () => Record<string, unknown>;
   rootPose: () => { x: number; y: number; yaw: number };
   /** Most recent collision with a room object, cleared on read. */
   bump: () => { name: string; at: number } | null;
@@ -927,7 +929,9 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     return n;
   };
 
+  let lastGait: GaitSettings | null = null;
   const control = (gait: GaitSettings) => {
+    lastGait = gait;
     const rootForGait = bodies.get(project.rootLinkId ?? '')?.body ?? null;
     gaitTargets(clock * 1000, halted ? { ...gait, enabled: false } : gait, rootForGait);
     // Follow the planned route one waypoint at a time; the final target is the
@@ -1265,6 +1269,16 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     loadStats: () => ({ frames: loadFrames, atLimit: loadAtLimit,
       fraction: loadFrames ? loadAtLimit / loadFrames : 0 }),
     resetLoadStats: () => { loadFrames = 0; loadAtLimit = 0; },
+    debugState: () => ({
+      route: route.length,
+      routeIndex,
+      push: lastGait ? lastGait.push : null,
+      gaitEnabled: lastGait ? lastGait.enabled : null,
+      steerTarget: steerTarget ? { x: +steerTarget.x.toFixed(2), y: +steerTarget.y.toFixed(2) } : null,
+      targetHeading: targetHeading === null ? null : +((targetHeading * 180) / Math.PI).toFixed(1),
+      halted,
+      stuck: stuckNote,
+    }),
     resetTorquePeak: () => { peakLoad = 0; },
     patternHeading: () => patternHeading,
     setTarget: (t: { x: number; y: number } | null) => {
