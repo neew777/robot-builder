@@ -88,6 +88,26 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - does it translate without turning? YES, on the shipped path
+`scripts/w91.mjs` measures the body displacement along the commanded bearing, the drift off it, the
+heading change, peak tilt and falls over 25 simulated seconds.
+
+- "go to the table" (shipped path, rotation OFF): **arrived**, 11 cm of travel, **yaw changed 3 deg**,
+  peak tilt 2 deg, no fall.
+- "go to the corner" (1.6 m away, rotation OFF): 13 cm of travel in 25 s (slow - 5 mm/s), **yaw changed
+  3 deg**, peak tilt 2 deg, no fall.
+- "go to the corner" with rotation ON: 9 cm in 25 s, yaw 5 deg, tilt 6 deg.
+
+So the robot already walks toward an off-axis target while holding its heading to within a few degrees.
+Navigation does not need the turn.
+
+**Blocker for the four-direction sweep:** `world.setTarget()` alone does NOT drive locomotion - with it
+the body moved -3 cm in 25 s and drifted 27 cm sideways. The panel instruction path is what makes it
+walk (it sets React `worldTarget`, which enables the push/walk assist). So a four-direction test needs a
+`walkTo(x, y)` hook that goes through the same path as the panel, or the room furniture has to be moved
+to aim the existing chips. Next step is that hook.
+
 ## Dec 30 - pull gain and leveller clamp swept (test knobs: `?rbpull=` `?rblevel=`)
 One build carries both knobs so a config is a URL, not a rebuild. All trials: MAX_STEP 10 deg, one page
 reload each, only trials where the pattern moved count. Corner bearing is -39 deg.
