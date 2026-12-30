@@ -90,6 +90,24 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - AXIS TEST: no swap. The sideways motion is the route, and the speed is the real problem
+Direct targets, rotation off, 25 simulated seconds, robot starting at the room centre facing +X (yaw 1 deg):
+| commanded | actual bearing of travel | distance along the axis | drift off it |
+|---|---|---|---|
+| +X (bearing 0) | **97 deg** | -3 cm | 27 cm |
+| +Y (bearing 90) | **97 deg** | 27 cm | 3 cm (12% drift) |
+| -X (bearing 180) | **97 deg** | 3 cm | 27 cm |
+
+The +Y command is followed correctly (97 against 90 commanded, 12% drift). The +X and -X commands both
+produce travel at 97 deg, and the debug state showed a **6-waypoint route** for those, against 4 for the
+panel table instruction. So the robot is not walking at right angles to its command: it is following the
+first leg of a planned route that bends around the furniture, and at 5 mm/s it only covers 27 cm in 25
+simulated seconds - it never gets past the first waypoint.
+
+**There is no axis swap.** The real blockers are (1) speed: about 5 mm/s, so every route leg takes
+minutes, and (2) the test window is too short to see a planned route complete.
+
 ## Dec 30 - diagnostic: the two paths look identical and behave differently
 Added `world.debugState()` (route length, routeIndex, gait push flag, gait enabled, steerTarget,
 targetHeading, halted, stuck) and `scripts/w92.mjs` compares the panel path with a direct setTarget.
