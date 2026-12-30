@@ -91,6 +91,21 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - four-direction sweep: stopped at 1 of 20 trials, blocked by the room
+Corrected speed measurement (only frames where the body actually moved): **79 mm/s while walking**, and
+**199 cm of path** in 25 simulated seconds - but the net displacement was 27 cm and none of it along the
+commanded +X axis. The robot is orbiting: the route bends around the furniture and it walks a long path
+that returns near where it started.
+
+Attempted fix: click the panel's remove buttons for the table and crate before the trial. It made no
+difference at all - the numbers came back identical to the digit - so either the click did not land or
+the world was rebuilt with the furniture. Needs a proper hook (`?rbclear=1` building an empty room)
+rather than clicking the UI.
+
+**Sweep status: 1 of 20 trials.** It cannot be run as specified until a commanded axis is a straight leg,
+which needs the clear-room hook.
+
 ## Dec 30 - AXIS TEST: no swap. The sideways motion is the route, and the speed is the real problem
 Direct targets, rotation off, 25 simulated seconds, robot starting at the room centre facing +X (yaw 1 deg):
 | commanded | actual bearing of travel | distance along the axis | drift off it |
