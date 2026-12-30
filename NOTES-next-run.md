@@ -1,5 +1,37 @@
 # Robot builder — state and next steps
 
+## TURNING IS PARKED. Read this before touching it again.
+**Turning needs a wider stance or a different body. No controller fixed it across three days of attempts.**
+Measured, five trials at the best-known configuration: it lands within 10 deg of the bearing two times in
+three, at 37 to 50 deg of body lean, and it falls roughly two times in five. The mechanism is proven (the
+pattern steps, the body follows, the tripod tracks the pattern within 5 deg); the machine cannot stay level
+while it rotates on three feet. The stance is 612 mm across at 0.6 scale and the support triangle is too
+narrow for the yaw momentum. Do not spend another day on gains, deadbands, rate loops or brakes - all four
+were tried and are recorded below.
+
+**What is live and good (commit e098b67, 1,760,483 bytes, sha 1e77b1db…):** the 0.6-scale hexapod stands
+(mass 2.83 kg = 0.6^3 of full size, stance 612 mm, body 130 mm, 2.8 deg tilt over 12 s), walks to the table
+at **45 mm/s net**, arrives and stops, and holds its heading to **3 deg**. Rotation is OFF in the shipped
+build, so none of the turning work is in what the user sees.
+
+**Three things this week got wrong and corrected, so they do not come back:**
+1. **Speed.** Two averages over windows that included standing still said 5 mm/s. The honest number is
+   45 mm/s net. Rule: net displacement over elapsed simulated time, never summed per-frame movement
+   (that read 79 mm/s of pure jitter).
+2. **"Translates without turning".** It does not. It walks along its own forward axis and only changes
+   direction by turning; the table and corner walks looked like omni-translation because the panel path
+   commands a heading and the body nudges 3-5 deg. Directly set targets do not steer it at all (two
+   opposite commands gave the same trace to the centimetre) because the walk assist is a debug drag that
+   is off by default.
+3. **The build lying.** The repo-root `index.html` had been overwritten with the built app, so every build
+   re-inlined its own output ("5 modules transformed") and the sha never moved. A real build transforms
+   **658 modules**. `npm run build:checked` now fails a fake build (source sentinels) as well as a drifted
+   one (sha against `ARTIFACT-LAST-DEPLOYED.txt`).
+
+**Best-known turning configuration, for whoever picks it up after a geometry change:** tripod gait with
+**staggered lift** (front_l, then mid_r, then rear_l, each with a third of the swing window), `?rbpull=1.8`,
+`?rblevel=8`, step cap 10 deg, rate loop on. Table: tilt 37-50, two of three within 10 deg, ~2 falls in 5.
+
 ## READ THIS FIRST — end of day, Dec 28. PARKED. Nothing deployed since b291e14.
 
 **What is live.** Commit b291e14, index.html **1,757,666 bytes**, sha256 `6777457e…52b58f`.
