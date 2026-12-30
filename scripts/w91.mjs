@@ -49,6 +49,7 @@ for (let i = 0; i < trials; i++) {
     const p0 = { x: root.position.x, y: root.position.y }; const yaw0 = yawOf(); const t0 = w.clock();
     if (!window.__rbPanelDir) w.setTarget({ x: p0.x + dx, y: p0.y + dy });
     let peak = 0, fell = false, walked = 0, walkTime = 0, last = null;
+    const trace = []; let nextT = 0;
     await new Promise((res) => { const tick = () => {
       const t = tiltOf(); peak = Math.max(peak, t); if (t > 60) fell = true;
       const c = w.clock();
@@ -58,6 +59,7 @@ for (let i = 0; i < trials; i++) {
         if (d > 0.00005) { walked += d; walkTime += c - last.c; }
       }
       last = { ...p, c };
+      if (c - t0 >= nextT) { nextT += 5; trace.push([+(c - t0).toFixed(0), +((root.position.x - p0.x) * 100).toFixed(0), +((root.position.y - p0.y) * 100).toFixed(0)]); }
       if (c - t0 > 25) return res();
       requestAnimationFrame(tick); }; tick(); });
     const ex = root.position.x - p0.x, ey = root.position.y - p0.y;
@@ -67,11 +69,11 @@ for (let i = 0; i < trials; i++) {
     const note = ([...document.querySelectorAll('p.field-note')].map((e) => e.textContent || '').join(' ')).slice(0, 120);
     const bearing = (Math.atan2(ey, ex) * 180) / Math.PI;
     const speed = walkTime > 0.2 ? (walked / walkTime) * 1000 : 0;
-    return { speed: +speed.toFixed(0), walked: +(walked * 100).toFixed(0), bearing: +bearing.toFixed(0), yaw0: +yaw0.toFixed(0), note, alongCm: +(along * 100).toFixed(0), acrossCm: +(across * 100).toFixed(0),
+    return { trace, speed: +speed.toFixed(0), walked: +(walked * 100).toFixed(0), bearing: +bearing.toFixed(0), yaw0: +yaw0.toFixed(0), note, alongCm: +(along * 100).toFixed(0), acrossCm: +(across * 100).toFixed(0),
       driftPct: +(across / Math.max(1e-6, Math.abs(along)) * 100).toFixed(0),
       peak: +peak.toFixed(0), fell, yawChange: +(yawOf() - yaw0).toFixed(0), simS: +(w.clock() - t0).toFixed(1) };
   }, [dx, dy]);
-  console.log(`NOTE ${r.note}`); console.log(`BEARING ${r.bearing} yaw0=${r.yaw0} commanded=${Math.atan2(dy, dx) * 180 / Math.PI | 0}`); console.log(`DIR ${dir} trial ${i + 1}: along=${r.alongCm}cm across=${r.acrossCm}cm drift=${r.driftPct}% peakTilt=${r.peak} fell=${r.fell} yawChange=${r.yawChange} speed=${r.speed}mm/s walked=${r.walked}cm simS=${r.simS}`);
+  console.log(`NOTE ${r.note}`); console.log('TRACE ' + JSON.stringify(r.trace)); console.log(`BEARING ${r.bearing} yaw0=${r.yaw0} commanded=${Math.atan2(dy, dx) * 180 / Math.PI | 0}`); console.log(`DIR ${dir} trial ${i + 1}: along=${r.alongCm}cm across=${r.acrossCm}cm drift=${r.driftPct}% peakTilt=${r.peak} fell=${r.fell} yawChange=${r.yawChange} speed=${r.speed}mm/s walked=${r.walked}cm simS=${r.simS}`);
   await ctx.close();
 }
 await browser.close();

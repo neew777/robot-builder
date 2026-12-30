@@ -92,6 +92,27 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - `?rbclear=1` built; and the direct-target path only ever walks +Y
+`?rbclear=1` (room.ts) drops the table and the crate at module init, so a commanded axis is a straight
+leg. It works (the sim differs run to run from the furnished room), and it revealed a harder bug:
+
+| commanded | body trace (x, y) in cm every 5 s | net |
+|---|---|---|
+| +X (bearing 0) | (0,0) (1,5) (-2,10) (-1,15) (-2,21) (-3,27) | 27 cm at bearing ~97 |
+| -X (bearing 180) | (0,0) (1,5) (-2,10) (-2,15) (-2,21) (-3,27) | 27 cm at bearing ~97 |
+
+The two traces are the same to the centimetre: **a directly set target's X component is ignored - the
+robot walks along +Y whatever it is told.** The panel instruction path is not affected (it walks to the
+table and to the corner correctly), so the fault is in the direct-target path: the walk assist is
+steering on something other than the target bearing (most likely the body's own forward axis).
+
+**Also: my "speed over walking frames" metric counts jitter.** It summed per-frame body movement and
+reported 79-80 mm/s while the net travel was 27 cm in 25 s = 1.1 cm/s. The honest net figure from the
+panel-path run (w93) was 45 mm/s. Measure NET displacement over time, not summed frame movement.
+
+**Sweep status: still 1 of 20.** It cannot run until a direct target actually steers the robot.
+
 ## Dec 30 - four-direction sweep: stopped at 1 of 20 trials, blocked by the room
 Corrected speed measurement (only frames where the body actually moved): **79 mm/s while walking**, and
 **199 cm of path** in 25 simulated seconds - but the net displacement was 27 cm and none of it along the
