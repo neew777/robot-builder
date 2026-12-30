@@ -97,6 +97,22 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - yaw-rate brake: did not hold up across five trials
+A pure damping term on the planted legs: `brake = clamp(-0.5 * yawRate, +-9 deg)` added to the planted
+legs' rotational offset, zero when the body is not rotating, inert unless a turn is commanded
+(`?rbbrake=` sets the gain). Tripod turning with staggered lift, pull 1.8, clamp 8, cap 10 deg, bearing -39.
+
+Five trials: final yaw **-78.8, -39.1, -109, -134, -109**; falls **2 of 5** (peak tilt 104 and 180);
+peak tilt in the three that stayed up: 46, 48, 50.
+
+So: one trial of five landed on the bearing (-39.1 against -39, which is the brake doing exactly what it
+was built for), and the other four overshot by 40 to 95 deg, two of them falling. The brake helps the
+case where the body is coasting slowly past the target and does not hold when the body is turning fast.
+
+**Turning status: not shippable.** Best configuration remains tripod + staggered lift + pull 1.8 +
+clamp 8, which lands within 10 deg two times in three at 37-50 deg of lean with occasional falls.
+
 ## Dec 30 - staggered lift inside the tripod: better, still not passing
 The tripod's lift is now staggered: front_l leaves first, then mid_r, then rear_l, each with its own third
 of the swing window, landing in the same order. No three hips lift together, which was the 2-left-1-right

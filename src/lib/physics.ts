@@ -813,6 +813,12 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const LEVEL_CLAMP = ((Number(q?.get('rblevel')) || 3) * Math.PI) / 180;
     const PULL_GAIN = Number(q?.get('rbpull')) || 1;
+    // Yaw-rate brake: a pure damping term on the planted legs. The pattern can
+    // only pull; nothing has ever pushed back, so the body coasts past the target
+    // once the pattern stops. Zero when the body is not rotating, and inert
+    // unless a turn is commanded.
+    const BRAKE_GAIN = Number(q?.get('rbbrake')) || 0.5;
+    const BRAKE_CLAMP = (9 * Math.PI) / 180;
     void root;
 
     // The hip roll is the only joint with real vertical authority on this body
@@ -878,9 +884,13 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       // angle the body is not at and the servos pull the body round; the swing leg
       // carries from where it planted into the same rotated pattern. The pattern
       // heading never reads the body's heading, so a body yaw cannot cancel it.
+      let brake = 0;
+      if (!ROTATION_OFF && targetHeading !== null && !swing) {
+        brake = Math.max(-BRAKE_CLAMP, Math.min(BRAKE_CLAMP, -BRAKE_GAIN * yawRate));
+      }
       const at = ROTATION_OFF
         ? 0
-        : PULL_GAIN * pullScale * (swing ? plantedHeading + rotAt * t : patternHeading);
+        : PULL_GAIN * pullScale * (swing ? plantedHeading + rotAt * t : patternHeading) + brake;
       // A rotation of the whole foot pattern by `at`: each foot moves along the
       // arc, which is fore-aft by its own lateral offset and sideways by its
       // fore-aft offset.
