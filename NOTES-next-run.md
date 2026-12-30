@@ -83,6 +83,25 @@ deployed. Live is still b291e14.
 
 
 
+
+## Dec 30 - level-body controller added; it stops the fall but not the lean
+The leveller reads the horizontal part of the body's up vector (the lean) once per gait call and, for
+each PLANTED leg only, adds a hip correction proportional to how far that leg sits in the lean direction,
+clamped to 3 deg (`LEVEL_GAIN = 2.2`, `LEVEL_CLAMP = 3 deg`). It never touches the pattern heading, so it
+is independent of the turn schedule.
+
+Measured (five-run rule not yet met - only two runs so far, each one `scripts/w85.mjs` "go to the corner"):
+- gain 2.2, clamp 3 deg, run A: tilt 18-27 for the first 10 sim s, then 3, 3, 4, 5, 8, 6, 7, 2, 19, 4 -
+  the leveller clearly works once the body has settled; early turn still leans.
+- gain 4.0, clamp 4 deg (one run): worse - peak tilt 35, yaw jumped to -98. Reverted.
+- five-run attempt, gain 2.2: RUN 1 peak tilt 50, no fall, final yaw 2.7 against pattern -40.6;
+  RUN 2 peak tilt 35, no fall, final yaw -17.3 against pattern -31.2.
+
+So: no falls in the two runs with the leveller (versus a fall in one of two without it), but the tilt
+gate of under 10 deg is nowhere near met (35-50 peaks), and the yaw tracking varies wildly between runs
+(2.7 vs -17.3 against a -31 to -40 pattern). **Run-to-run variance is the dominant problem now** - it is
+not possible to tune against numbers that move that much between identical runs.
+
 ## Dec 30 morning - torque is not the wall; the turn sits on a stability edge
 **Torque fractions (share of servo steps at the joint limit, `w.loadStats()`, `scripts/w86.mjs`):**
 standing 7,145/31,086 = **23.0%**; walking 14,458/47,214 = **30.6%**; commanded turn 16,703/53,514 =

@@ -29,5 +29,10 @@ const rows = await page.evaluate(async (dur) => {
     requestAnimationFrame(tick); }; tick(); });
   return out;
 }, 62000);
-for (const r of rows) console.log(` t=${r.t} yaw=${r.yaw} pattern=${r.pat} tilt=${r.tilt} pos=(${r.x},${r.y})`);
+const tilts = rows.map((r) => r.tilt);
+const fell = tilts.some((t) => t > 60);
+const after10 = rows.filter((r) => r.t > 10).map((r) => r.tilt);
+console.log('SUMMARY peakTilt=' + Math.max(...tilts) + ' tiltAfter10s=' + Math.max(...(after10.length ? after10 : [0])) +
+  ' fell=' + fell + ' finalYaw=' + rows[rows.length - 1].yaw + ' finalPattern=' + rows[rows.length - 1].pat);
+for (const r of rows) console.log(` t=${r.t} yaw=${r.yaw} pattern=${r.pat} tilt=${r.tilt}`);
 await browser.close();

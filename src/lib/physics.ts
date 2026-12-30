@@ -737,6 +737,24 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
     }
     lastPhase = phase;
     const stride = (gait.strideDeg * Math.PI) / 180;
+
+    // Level-body controller, kept separate from the heading schedule: it reads
+    // the body's lean and changes only the LENGTH of the planted legs, never the
+    // pattern. Turning changes the pattern; this pushes the body back to level.
+    // The body leans 15-30 deg through a turn otherwise, which is the machine
+    // leaning on its contacts rather than turning cleanly.
+    let leanX = 0;
+    let leanY = 0;
+    if (root) {
+      const up = new CANNON.Vec3(-1, 0, 0);
+      root.quaternion.vmult(up, up);
+      // Horizontal part of the body's up vector: where the top of the body has
+      // tipped toward, in world axes.
+      leanX = up.x;
+      leanY = up.y;
+    }
+    const LEVEL_GAIN = 2.2; // radians of hip correction per unit of lean
+    const LEVEL_CLAMP = (3 * Math.PI) / 180;
     void root;
 
     // The hip roll is the only joint with real vertical authority on this body
@@ -793,7 +811,19 @@ export function createPhysicsWorld(project: RobotProject, room: RoomObject[] = D
       const kneeTurn = Math.abs(leg.kneeX) > 1e-6 ? dxRot / leg.kneeX : 0;
       const hipTurn = Math.abs(leg.hipY) > 1e-6 ? dyRot / leg.hipY : 0;
 
-      targets.set(leg.hip.joint.id, liftSign * air * ((liftDeg * Math.PI) / 180) + hipTurn);
+      // Extend the legs on the side the body is leaning towards: the foot is
+      // planted, so a longer leg pushes that side of the body back up.
+      let level = 0;
+      if (!swing && (leanX !== 0 || leanY !== 0)) {
+        const c = Math.cos(bodyHeading);
+        const sn = Math.sin(bodyHeading);
+        const dirX = leg.restX * c - leg.restY * sn;
+        const dirY = leg.restX * sn + leg.restY * c;
+        const r = Math.hypot(dirX, dirY) || 1;
+        level = -(LEVEL_GAIN * (leanX * dirX + leanY * dirY)) / r;
+        level = Math.max(-LEVEL_CLAMP, Math.min(LEVEL_CLAMP, level));
+      }
+      targets.set(leg.hip.joint.id, liftSign * air * ((liftDeg * Math.PI) / 180) + hipTurn + liftSign * level);
       // Differential stride: the left legs reach further than the right (or the
       // other way round) so the feet turn the body. A yaw torque alone cannot do
       // it against six planted feet, which is why it used to cut every corner.
